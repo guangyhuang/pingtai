@@ -1,134 +1,106 @@
 <template>
   <div class="smart-port">
-    <div class="page-header">
-      <h1 class="page-title">⚓ 智慧港口</h1>
-      <p class="page-description">基于数字孪生技术的智能港口管理系统</p>
-    </div>
-    
-    <div class="content-container">
-      <!-- 3D模型展示区域 -->
-      <div class="model-viewer-section">
-        <div class="model-viewer-card">
-          <div class="model-viewer-container">
-            <div ref="viewerContainer" class="threejs-viewer"></div>
-            
-            <!-- 加载状态 -->
-            <div class="loading-overlay" v-if="loading">
-              <a-spin size="large" />
-              <div class="loading-text">{{ loadingText }}</div>
-              <div class="loading-progress" v-if="loadingProgress > 0">
-                <a-progress 
-                  :percent="loadingProgress" 
-                  size="small" 
-                  :show-text="false"
-                  stroke-color="linear-gradient(90deg, #4facfe 0%, #00f2fe 100%)"
-                />
-                <div class="progress-text">{{ Math.round(loadingProgress) }}%</div>
-              </div>
-            </div>
-            
-            <!-- 控制面板 -->
-            <div class="control-panel" v-if="!loading && model">
-              <a-button-group size="small">
-                <a-button @click="resetCamera" type="outline">
-                  <template #icon><icon-refresh /></template>
-                  重置视角
-                </a-button>
-                <a-button @click="toggleWireframe" type="outline">
-                  <template #icon><icon-eye /></template>
-                  {{ showWireframe ? '实体' : '线框' }}
-                </a-button>
-                <a-button @click="toggleAnimation" type="outline" v-if="animations.length > 0">
-                  <template #icon><icon-play-arrow v-if="!isAnimating" /><icon-pause v-else /></template>
-                  {{ isAnimating ? '暂停' : '播放' }}
-                </a-button>
-                <a-button @click="toggleAutoRotate" type="outline">
-                  <template #icon><icon-sync /></template>
-                  {{ autoRotate ? '停止旋转' : '自动旋转' }}
-                </a-button>
-              </a-button-group>
-            </div>
-            
-            <!-- 模型信息 -->
-            <div class="model-info" v-if="!loading && model">
-              <a-tooltip content="模型详细信息">
-                <div class="info-indicator" @click="showModelInfo = !showModelInfo">
-                  <icon-info-circle />
-                </div>
-              </a-tooltip>
-            </div>
-          </div>
-          
-          <!-- 模型信息面板 -->
-          <div class="model-details" v-if="showModelInfo && model">
-            <h4>港口模型信息</h4>
-            <div class="detail-item">
-              <span class="label">模型格式:</span>
-              <span class="value">FBX</span>
-            </div>
-            <div class="detail-item">
-              <span class="label">文件大小:</span>
-              <span class="value">{{ modelFileSize }}</span>
-            </div>
-            <div class="detail-item">
-              <span class="label">顶点数:</span>
-              <span class="value">{{ modelStats.vertices }}</span>
-            </div>
-            <div class="detail-item">
-              <span class="label">三角面数:</span>
-              <span class="value">{{ modelStats.triangles }}</span>
-            </div>
-            <div class="detail-item">
-              <span class="label">材质数量:</span>
-              <span class="value">{{ modelStats.materials }}</span>
-            </div>
-            <div class="detail-item">
-              <span class="label">贴图数量:</span>
-              <span class="value">{{ modelStats.textures }}</span>
-            </div>
-            <div class="detail-item" v-if="animations.length > 0">
-              <span class="label">动画数量:</span>
-              <span class="value">{{ animations.length }}</span>
-            </div>
-            
-            <!-- 贴图详细信息 -->
-            <div class="texture-details" v-if="textureInfo.length > 0">
-              <h5>贴图信息</h5>
-              <div class="texture-list">
-                <div 
-                  v-for="texture in textureInfo" 
-                  :key="texture.id" 
-                  class="texture-item"
-                >
-                  <div class="texture-meta">
-                    <span class="texture-type">{{ texture.type }}</span>
-                    <span class="texture-size">{{ texture.width }}×{{ texture.height }}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+    <!-- 3D模型展示区域 -->
+    <div class="model-viewer-container">
+      <div ref="viewerContainer" class="threejs-viewer"></div>
+      
+      <!-- 加载状态 -->
+      <div class="loading-overlay" v-if="loading">
+        <a-spin size="large" />
+        <div class="loading-text">{{ loadingText }}</div>
+        <div class="loading-progress" v-if="loadingProgress > 0">
+          <a-progress 
+            :percent="loadingProgress" 
+            size="small" 
+            :show-text="false"
+            stroke-color="linear-gradient(90deg, #4facfe 0%, #00f2fe 100%)"
+          />
+          <div class="progress-text">{{ Math.round(loadingProgress) }}%</div>
         </div>
       </div>
       
-      <!-- 功能卡片 -->
-      <div class="feature-cards">
-        <div class="feature-card">
-          <div class="feature-icon">🚢</div>
-          <h3>船舶管理</h3>
-          <p>实时监控港口内船舶状态、停泊位置和调度信息</p>
+      <!-- 控制面板 -->
+      <div class="control-panel" v-if="!loading && model">
+        <a-button-group size="small">
+          <a-button @click="resetCamera" type="outline">
+            <template #icon><icon-refresh /></template>
+            重置视角
+          </a-button>
+          <a-button @click="toggleWireframe" type="outline">
+            <template #icon><icon-eye /></template>
+            {{ showWireframe ? '实体' : '线框' }}
+          </a-button>
+          <a-button @click="toggleAnimation" type="outline" v-if="animations.length > 0">
+            <template #icon><icon-play-arrow v-if="!isAnimating" /><icon-pause v-else /></template>
+            {{ isAnimating ? '暂停' : '播放' }}
+          </a-button>
+          <a-button @click="toggleAutoRotate" type="outline">
+            <template #icon><icon-sync /></template>
+            {{ autoRotate ? '停止旋转' : '自动旋转' }}
+          </a-button>
+          <a-button @click="refreshMaterials" type="outline">
+            <template #icon><icon-refresh /></template>
+            刷新材质
+          </a-button>
+        </a-button-group>
+      </div>
+      
+      <!-- 模型信息 -->
+      <div class="model-info" v-if="!loading && model">
+        <a-tooltip content="模型详细信息">
+          <div class="info-indicator" @click="showModelInfo = !showModelInfo">
+            <icon-info-circle />
+          </div>
+        </a-tooltip>
+      </div>
+      
+      <!-- 模型信息面板 -->
+      <div class="model-details" v-if="showModelInfo && model">
+        <h4>港口模型信息</h4>
+        <div class="detail-item">
+          <span class="label">模型格式:</span>
+          <span class="value">FBX</span>
+        </div>
+        <div class="detail-item">
+          <span class="label">文件大小:</span>
+          <span class="value">{{ modelFileSize }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="label">顶点数:</span>
+          <span class="value">{{ modelStats.vertices }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="label">三角面数:</span>
+          <span class="value">{{ modelStats.triangles }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="label">材质数量:</span>
+          <span class="value">{{ modelStats.materials }}</span>
+        </div>
+        <div class="detail-item">
+          <span class="label">贴图数量:</span>
+          <span class="value">{{ modelStats.textures }}</span>
+        </div>
+        <div class="detail-item" v-if="animations.length > 0">
+          <span class="label">动画数量:</span>
+          <span class="value">{{ animations.length }}</span>
         </div>
         
-        <div class="feature-card">
-          <div class="feature-icon">🏗️</div>
-          <h3>设备监控</h3>
-          <p>港口起重机、装卸设备的运行状态和维护计划</p>
-        </div>
-        
-        <div class="feature-card">
-          <div class="feature-icon">📊</div>
-          <h3>货物追踪</h3>
-          <p>集装箱和货物的位置追踪、库存管理和物流优化</p>
+        <!-- 贴图详细信息 -->
+        <div class="texture-details" v-if="textureInfo.length > 0">
+          <h5>贴图信息</h5>
+          <div class="texture-list">
+            <div 
+              v-for="texture in textureInfo" 
+              :key="texture.id" 
+              class="texture-item"
+            >
+              <div class="texture-meta">
+                <span class="texture-type">{{ texture.type }}</span>
+                <span class="texture-size">{{ texture.width }}×{{ texture.height }}</span>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -140,6 +112,8 @@ import { ref, onMounted, onUnmounted } from 'vue'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
+import { fbxModelCache } from '@/utils/fbxModelCache.js'
+import { asyncModelProcessor } from '@/utils/asyncModelProcessor.js'
 import {
   IconRefresh,
   IconEye,
@@ -171,7 +145,7 @@ let animationMixer = null
 let currentAnimationAction = null
 
 // 模型路径
-const MODEL_PATH = '/港口.fbx'
+const MODEL_PATH = '/港口new.fbx'
 
 // 获取贴图类型名称
 const getTextureTypeName = (texture) => {
@@ -298,32 +272,18 @@ const loadPortModel = async () => {
   loadingProgress.value = 0
   
   try {
-    const loader = new FBXLoader()
-    
-    // 设置纹理加载器的路径
-    const textureLoader = new THREE.TextureLoader()
-    textureLoader.crossOrigin = 'anonymous'
-    
-    // 使用Promise包装加载过程
-    const fbxModel = await new Promise((resolve, reject) => {
-      loader.load(
-        MODEL_PATH,
-        (object) => {
-          console.log('FBX模型加载成功:', object)
-          resolve(object)
-        },
-        (progress) => {
-          if (progress.lengthComputable) {
-            const percentage = (progress.loaded / progress.total) * 100
-            loadingProgress.value = percentage
-            loadingText.value = `加载港口模型... ${Math.round(percentage)}%`
-          }
-        },
-        (error) => {
-          console.error('FBX模型加载失败:', error)
-          reject(error)
-        }
-      )
+    // 使用缓存加载器
+    const fbxModel = await fbxModelCache.loadModel(MODEL_PATH, {
+      enableCaching: true,
+      onProgress: (percentage) => {
+        loadingProgress.value = Math.min(percentage, 80) // 保留20%用于后处理
+        loadingText.value = `加载港口模型... ${Math.round(percentage)}%`
+      },
+      onProcessProgress: (percentage) => {
+        const overallProgress = 80 + (percentage * 0.15) // 80-95%用于基础处理
+        loadingProgress.value = overallProgress
+        loadingText.value = `处理模型数据... ${Math.round(percentage)}%`
+      }
     })
     
     // 设置模型
@@ -478,13 +438,17 @@ const loadPortModel = async () => {
       setupAnimations(fbxModel)
     }
     
-    // 获取文件大小（模拟）
-    modelFileSize.value = '约 15.2 MB'
+    // 获取文件大小和缓存信息
+    const cacheStats = fbxModelCache.getCacheStats()
+    modelFileSize.value = `约 15.2 MB (缓存命中率: ${cacheStats.hitRate.toFixed(1)}%)`
     
+    loadingProgress.value = 100
     loadingText.value = '模型加载完成'
     setTimeout(() => {
       loading.value = false
     }, 500)
+    
+    console.log('港口模型加载完成，缓存统计:', cacheStats)
     
   } catch (error) {
     console.error('加载港口模型失败:', error)
@@ -674,6 +638,52 @@ const refreshMaterials = () => {
   }
 }
 
+// 收集模型信息（异步）
+const collectModelInfo = async (fbxModel) => {
+  return new Promise((resolve) => {
+    const materials = new Set()
+    const textures = new Set()
+    
+    fbxModel.traverse((child) => {
+      if (child.isMesh && child.material) {
+        materials.add(child.material)
+        
+        const materialsArray = Array.isArray(child.material) ? child.material : [child.material]
+        materialsArray.forEach(material => {
+          if (material.map) textures.add(material.map)
+          if (material.normalMap) textures.add(material.normalMap)
+          if (material.envMap) textures.add(material.envMap)
+        })
+      }
+    })
+    
+    // 更新统计信息
+    modelStats.value.materials = materials.size
+    modelStats.value.textures = textures.size
+    
+    // 计算模型统计信息
+    calculateModelStats(fbxModel)
+    
+    // 收集贴图详细信息
+    const textureDetails = []
+    textures.forEach((texture, index) => {
+      if (texture.image) {
+        textureDetails.push({
+          id: index,
+          width: texture.image.width || 'Unknown',
+          height: texture.image.height || 'Unknown',
+          format: texture.format || 'Unknown',
+          type: getTextureTypeName(texture)
+        })
+      }
+    })
+    textureInfo.value = textureDetails
+    
+    console.log(`模型包含 ${materials.size} 个材质和 ${textures.size} 个贴图`)
+    resolve()
+  })
+}
+
 // 切换线框模式
 const toggleWireframe = () => {
   showWireframe.value = !showWireframe.value
@@ -743,75 +753,84 @@ onMounted(() => {
   window.addEventListener('resize', handleResize)
 })
 
+// 清理模型资源
+const cleanupModel = () => {
+  if (model.value) {
+    console.log('清理模型资源...')
+    
+    model.value.traverse((child) => {
+      if (child.isMesh) {
+        if (child.geometry) {
+          child.geometry.dispose()
+        }
+        
+        if (child.material) {
+          if (Array.isArray(child.material)) {
+            child.material.forEach(material => {
+              // 清理贴图
+              if (material.map) material.map.dispose()
+              if (material.normalMap) material.normalMap.dispose()
+              if (material.envMap) material.envMap.dispose()
+              material.dispose()
+            })
+          } else {
+            // 清理贴图
+            if (child.material.map) child.material.map.dispose()
+            if (child.material.normalMap) child.material.normalMap.dispose()
+            if (child.material.envMap) child.material.envMap.dispose()
+            child.material.dispose()
+          }
+        }
+      }
+    })
+    
+    scene.remove(model.value)
+    model.value = null
+  }
+}
+
 onUnmounted(() => {
+  console.log('组件卸载，清理Three.js资源...')
+  
+  // 停止动画循环
+  if (animationMixer) {
+    animationMixer.stopAllAction()
+    animationMixer = null
+  }
+  
+  // 清理异步处理器
+  asyncModelProcessor.clear()
+  
+  // 清理模型
+  cleanupModel()
+  
   cleanup()
   window.removeEventListener('resize', handleResize)
+  
+  console.log('Three.js资源清理完成')
 })
 </script>
 
 <style scoped>
 .smart-port {
-  padding: 20px;
-  max-width: 1400px;
-  margin: 0 auto;
-  min-height: calc(100vh - 80px);
-}
-
-.page-header {
-  text-align: center;
-  margin-bottom: 30px;
-}
-
-.page-title {
-  font-size: 32px;
-  font-weight: 700;
-  color: #1a1a1a;
-  margin-bottom: 12px;
-  background: linear-gradient(45deg, #4facfe 0%, #00f2fe 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.page-description {
-  font-size: 16px;
-  color: #666;
+  padding: 0;
   margin: 0;
-}
-
-.content-container {
-  display: flex;
-  flex-direction: column;
-  gap: 30px;
-}
-
-/* 3D模型展示区域 */
-.model-viewer-section {
-  width: 100%;
-  margin-bottom: 20px;
-}
-
-.model-viewer-card {
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 16px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(79, 172, 254, 0.2);
+  width: 100vw;
+  height: 100vh;
   overflow: hidden;
 }
 
+/* 3D模型展示区域 - 全屏 */
 .model-viewer-container {
   position: relative;
   width: 100%;
-  height: 600px;
+  height: 100vh;
   background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%);
-  border-radius: 16px 16px 0 0;
 }
 
 .threejs-viewer {
   width: 100%;
   height: 100%;
-  border-radius: 16px 16px 0 0;
 }
 
 /* 加载状态 */
@@ -896,9 +915,19 @@ onUnmounted(() => {
 
 /* 模型详情面板 */
 .model-details {
+  position: absolute;
+  top: 80px;
+  right: 20px;
+  width: 300px;
+  max-height: calc(100vh - 140px);
   padding: 20px;
-  background: rgba(249, 250, 251, 0.9);
-  border-top: 1px solid rgba(79, 172, 254, 0.2);
+  background: rgba(249, 250, 251, 0.95);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(79, 172, 254, 0.2);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  overflow-y: auto;
+  z-index: 25;
 }
 
 .model-details h4 {
@@ -981,68 +1010,8 @@ onUnmounted(() => {
   border-radius: 3px;
 }
 
-/* 功能卡片 */
-.feature-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 20px;
-  margin-top: 20px;
-}
-
-.feature-card {
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 16px;
-  padding: 24px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.1);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgba(79, 172, 254, 0.2);
-  transition: all 0.3s ease;
-  cursor: pointer;
-}
-
-.feature-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.15);
-  border-color: rgba(79, 172, 254, 0.4);
-}
-
-.feature-icon {
-  font-size: 48px;
-  margin-bottom: 16px;
-  text-align: center;
-}
-
-.feature-card h3 {
-  font-size: 20px;
-  font-weight: 600;
-  color: #333;
-  margin-bottom: 12px;
-  background: linear-gradient(45deg, #4facfe 0%, #00f2fe 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-.feature-card p {
-  color: #666;
-  line-height: 1.6;
-  margin: 0;
-}
-
 /* 响应式设计 */
 @media (max-width: 768px) {
-  .smart-port {
-    padding: 15px;
-  }
-  
-  .page-title {
-    font-size: 24px;
-  }
-  
-  .model-viewer-container {
-    height: 400px;
-  }
-  
   .control-panel {
     top: 10px;
     right: 10px;
@@ -1054,23 +1023,6 @@ onUnmounted(() => {
   .model-info {
     bottom: 10px;
     right: 10px;
-  }
-  
-  .feature-cards {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  
-  .feature-card {
-    padding: 20px;
-  }
-  
-  .feature-icon {
-    font-size: 36px;
-  }
-  
-  .feature-card h3 {
-    font-size: 18px;
   }
 }
 

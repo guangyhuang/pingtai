@@ -171,7 +171,7 @@ import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
 const BASE = 'http://localhost:3002' // 如用 Vite 代理到 3002，可设为 '' 并配 proxy
 
 // ================== 业务状态 ==================
-const mode = ref('text')
+const mode = ref('image')
 const prompt = ref('')
 const resultFormat = ref('GLB')
 const enablePBR = ref(false)
@@ -639,7 +639,7 @@ function restoreTaskState() {
     estimatedTotalSec.value = taskState.estimatedTotalSec || null
     estimatedRemainingSec.value = taskState.estimatedRemainingSec || null
     durationSec.value = taskState.durationSec || null
-    mode.value = taskState.mode || 'text'
+    mode.value = taskState.mode || 'image'
     prompt.value = taskState.prompt || ''
     resultFormat.value = taskState.resultFormat || 'GLB'
     enablePBR.value = taskState.enablePBR || false

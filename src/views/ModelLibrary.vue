@@ -72,6 +72,14 @@ const modelCategories = ref([
   },
   {
     id: 5,
+    name: 'AI生成模型库',
+    count: 150,
+    description: '包含AI自动生成的三维模型、图像生成模型等人工智能创作内容',
+    image: '/images/ai.png',
+    tags: ['AI生成', '三维模型', '图像生成', '人工智能', '自动创作']
+  },
+  {
+    id: 6,
     name: '其它模型',
     count: 1000,
     description: '涵盖金融科技、农业科技、能源管理等其他领域的智能化模型',
