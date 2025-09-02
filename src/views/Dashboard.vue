@@ -1,185 +1,172 @@
 <template>
-  <div class="dashboard">
-    <!-- 顶部标题区域 -->
-    <div class="header-section">
-      <div class="title-container">
-        <h1 class="main-title">未来工厂</h1>
-      </div>
-    </div>
-
-    <!-- 左侧设备监控面板 -->
-    <div class="left-panel">
-      <div class="panel-header">
-        <h3>物料</h3>
-      </div>
-
-      <div class="monitor-item">
-        <div class="monitor-icon">
-          <div class="icon-circle">⚡</div>
-        </div>
-        <div class="monitor-content">
-          <div class="monitor-label">用电总量</div>
-          <div class="monitor-value">1234.56 <span class="unit">kWh</span></div>
-        </div>
-      </div>
-
-      <div class="monitor-item">
-        <div class="monitor-icon">
-          <div class="icon-circle">💧</div>
-        </div>
-        <div class="monitor-content">
-          <div class="monitor-label">用水总量</div>
-          <div class="monitor-value">1234.56 <span class="unit">m³</span></div>
-        </div>
-      </div>
-
-      <div class="monitor-item">
-        <div class="monitor-icon">
-          <div class="icon-circle">🔌</div>
-        </div>
-        <div class="monitor-content">
-          <div class="monitor-label">其他用电</div>
-          <div class="monitor-value"># <span class="unit">2</span></div>
-        </div>
-      </div>
-
-      <div class="monitor-item">
-        <div class="monitor-icon">
-          <div class="icon-circle">🌱</div>
-        </div>
-        <div class="monitor-content">
-          <div class="monitor-label">碳排放量</div>
-          <div class="monitor-value">1234.56 <span class="unit">t</span></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 中间3D模型展示区域 -->
-    <div class="center-section">
-      <div class="model-container">
-        <div class="threejs-wrapper">
-          <ThreeJSView model-path="/mox.glb" class="threejs-view" />
-        </div>
-      </div>
-    </div>
-
-    <!-- 右侧状态监控面板 -->
-    <div class="right-panel">
-      <div class="panel-header">
-        <h3>主控制器</h3>
-      </div>
-
-      <div class="status-grid">
-        <div class="status-item">
-          <div class="status-icon">100</div>
-          <div class="status-label">全厂总人数(人)</div>
-        </div>
-        <div class="status-item">
-          <div class="status-icon">100</div>
-          <div class="status-label">生产线人数(人)</div>
-        </div>
-        <div class="status-item">
-          <div class="status-icon">100</div>
-          <div class="status-label">全厂总人数(人)</div>
-        </div>
-        <div class="status-item">
-          <div class="status-icon">100</div>
-          <div class="status-label">生产线人数(人)</div>
-        </div>
-        <div class="status-item">
-          <div class="status-icon">100</div>
-          <div class="status-label">全厂总人数(人)</div>
-        </div>
-        <div class="status-item">
-          <div class="status-icon">100</div>
-          <div class="status-label">生产线人数(人)</div>
-        </div>
-      </div>
-
-      <div class="panel-section">
-        <div class="section-header">
-          <h4>能耗统计</h4>
-        </div>
-        <div class="chart-placeholder">
-          <div class="chart-line"></div>
-          <div class="chart-data">
-            <span>2024-06-11</span>
-            <span>能耗数据</span>
-            <span>54.94%</span>
+  <div class="dashboard-container">
+    <div class="main-header">未来工厂</div>
+    <div class="main-content">
+      <!-- Left Panel -->
+      <div class="left-panel">
+        <div class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">能耗状态</span>
           </div>
-        </div>
-      </div>
-
-      <div class="panel-section">
-        <div class="section-header">
-          <h4>产能分析</h4>
-        </div>
-        <div class="mini-model">
-          <div class="model-3d-placeholder">3D</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 底部设备运行状态和空间管理 -->
-    <div class="bottom-section">
-      <div class="bottom-left">
-        <div class="panel-header">
-          <h3>设备运行</h3>
-        </div>
-        <div class="device-stats">
-          <div class="device-item">
-            <div class="device-icon">🔧</div>
-            <div class="device-count">12 <span>个</span></div>
-          </div>
-          <div class="device-item">
-            <div class="device-icon">⚙️</div>
-            <div class="device-count">3 <span>个</span></div>
-          </div>
-        </div>
-      </div>
-
-      <div class="bottom-center">
-        <div class="panel-header">
-          <h3>产能分析</h3>
-        </div>
-        <div class="chart-container">
-          <div class="bar-chart">
-            <div class="chart-placeholder-bars">
-              <div class="bar" style="height: 60%"></div>
-              <div class="bar" style="height: 80%"></div>
-              <div class="bar" style="height: 40%"></div>
-              <div class="bar" style="height: 90%"></div>
-              <div class="bar" style="height: 70%"></div>
-              <div class="bar" style="height: 50%"></div>
+          <div class="energy-stats">
+            <div class="stat-item">
+              <div class="icon-wrapper">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path d="M13 1.07V9h7l-8 12.93V15H5l8-13.93z" />
+                </svg>
+              </div>
+              <div class="stat-info">
+                <p>用电总量</p>
+                <span>1234.56 <small>KWh</small></span>
+              </div>
+            </div>
+            <div class="stat-item">
+              <div class="icon-wrapper">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path
+                    d="M12 2.02c-5.51 0-9.98 4.47-9.98 9.98s4.47 9.98 9.98 9.98 9.98-4.47 9.98-9.98S17.51 2.02 12 2.02zM12 20c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6z"
+                  />
+                </svg>
+              </div>
+              <div class="stat-info">
+                <p>用水总量</p>
+                <span>1234.56 <small>m³</small></span>
+              </div>
+            </div>
+            <div class="stat-item">
+              <div class="icon-wrapper">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path d="M16 11V3h-4v8H8l4 4 4-4h-4zM4 18v2h16v-2H4z" />
+                </svg>
+              </div>
+              <div class="stat-info">
+                <p>耗电排名</p>
+                <span># 2</span>
+              </div>
+            </div>
+            <div class="stat-item">
+              <div class="icon-wrapper">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path
+                    d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"
+                  />
+                </svg>
+              </div>
+              <div class="stat-info">
+                <p>碳排放总量</p>
+                <span>1234.56 <small>t</small></span>
+              </div>
             </div>
           </div>
         </div>
+        <div class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">设备监测</span>
+          </div>
+          <div class="device-monitoring">
+            <div class="device-status">
+              <p>运行设备</p>
+              <span>12 <small>个</small></span>
+            </div>
+            <div class="device-status">
+              <p>待机设备</p>
+              <span>3 <small>个</small></span>
+            </div>
+          </div>
+        </div>
+        <div class="panel-card chart-card">
+          <div class="panel-header">
+            <span class="panel-title">产能对比</span>
+          </div>
+          <div class="chart-container">
+            <Bar :data="barChartData" :options="barChartOptions" />
+          </div>
+        </div>
       </div>
 
-      <div class="bottom-right">
-        <div class="panel-header">
-          <h3>空间管理</h3>
+      <!-- Center Panel -->
+      <div class="center-panel">
+        <div class="model-viewer">
+          <ThreeJSView model-path="/mox.glb" class="threejs-view" />
         </div>
-        <div class="space-info">
-          <div class="space-item">
-            <span class="space-label">XXXXXXXXX</span>
-            <span class="space-date">2025-06-20 报警中</span>
+        <div class="panel-card event-list">
+          <div class="panel-header">
+            <span class="panel-title">安防事件</span>
           </div>
-          <div class="space-item">
-            <span class="space-label">XXXXXXXXXXXXXXXXX</span>
-            <span class="space-date">2025-06-01已处理</span>
+          <ul class="event-grid">
+            <li
+              v-for="event in securityEvents"
+              :key="event.id"
+              :class="event.status"
+            >
+              <span class="description">{{ event.description }}</span>
+              <span class="time">{{ event.time }}</span>
+              <a href="#" class="action">立即查看</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Right Panel -->
+      <div class="right-panel">
+        <div class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">生产指标</span>
           </div>
-          <div class="space-item">
-            <span class="space-label">XXXXXXXXXXXXXXXXXXXXXXXXX</span>
-            <span class="space-date">2025-06-01已处理</span>
+          <div class="production-metrics">
+            <div class="metric-item" v-for="i in 6" :key="i">
+              <div class="metric-icon">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                >
+                  <path
+                    d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 14H9v-2h2v2zm0-4H9V7h2v5zm4 4h-2v-2h2v2zm0-4h-2V7h2v5z"
+                  />
+                </svg>
+              </div>
+              <div class="metric-info">
+                <p>100</p>
+                <span>今年新加入设备(个)</span>
+              </div>
+            </div>
           </div>
-          <div class="space-item">
-            <span class="space-label">XXXXXXXXXXXXXXXXX</span>
-            <span class="space-date">2025-06-01已处理</span>
+        </div>
+        <div class="panel-card chart-card">
+          <div class="panel-header">
+            <span class="panel-title">能耗统计</span>
           </div>
-          <div class="space-item">
-            <span class="space-label">XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX</span>
-            <span class="space-date">2025-06-01已处理</span>
+          <div class="chart-container">
+            <Line :data="lineChartData" :options="lineChartOptions" />
+          </div>
+        </div>
+        <div class="panel-card">
+          <div class="panel-header">
+            <span class="panel-title">产线切换</span>
+          </div>
+          <div class="line-switch">
+            <div class="tabs">
+              <button class="active">产线一</button>
+              <button>产线二</button>
+            </div>
+            <div class="line-display"></div>
           </div>
         </div>
       </div>
@@ -188,137 +175,330 @@
 </template>
 
 <script setup>
+import { ref } from "vue";
 import ThreeJSView from "../components/ThreeJSView.vue";
+import { Bar, Line } from "vue-chartjs";
+import {
+  Chart as ChartJS,
+  Title,
+  Tooltip,
+  Legend,
+  BarElement,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Filler,
+} from "chart.js";
+
+ChartJS.register(
+  Title,
+  Tooltip,
+  Legend,
+  BarElement,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  Filler
+);
+
+// Security Events Data
+const securityEvents = ref([
+  {
+    id: 1,
+    description: "A区摄像头-01检测到异常闯入",
+    time: "2025-08-20 14:30 报警中",
+    status: "alarm",
+  },
+  {
+    id: 2,
+    description: "B区产线-03压力传感器读数异常",
+    time: "2025-08-20 11:15 已消除",
+    status: "cleared",
+  },
+  {
+    id: 3,
+    description: "C区仓库-02烟雾传感器触发",
+    time: "2025-08-19 22:05 已消除",
+    status: "cleared",
+  },
+  {
+    id: 4,
+    description: "A区摄像头-04画面丢失",
+    time: "2025-08-19 08:30 已消除",
+    status: "cleared",
+  },
+  {
+    id: 5,
+    description: "D区机器人-01运行轨迹偏离",
+    time: "2025-08-18 16:45 已消除",
+    status: "cleared",
+  },
+]);
+
+// Bar Chart Data
+const barChartData = ref({
+  labels: ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月"],
+  datasets: [
+    {
+      label: "今年",
+      backgroundColor: "#2c7be5",
+      data: [90, 60, 75, 50, 70, 95, 40, 70],
+    },
+    {
+      label: "去年",
+      backgroundColor: "#a0c4ff",
+      data: [65, 55, 45, 60, 35, 60, 25, 40],
+    },
+  ],
+});
+
+const barChartOptions = ref({
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: {
+      position: "top",
+      align: "end",
+      labels: {
+        boxWidth: 15,
+        color: "#555",
+      },
+    },
+  },
+  scales: {
+    x: {
+      grid: {
+        display: false,
+      },
+      ticks: {
+        color: "#555",
+      },
+    },
+    y: {
+      grid: {
+        color: "#eee",
+      },
+      ticks: {
+        color: "#555",
+      },
+    },
+  },
+});
+
+// Line Chart Data
+const lineChartData = ref({
+  labels: [
+    "2025-08-09",
+    "2025-08-10",
+    "2025-08-11",
+    "2025-08-12",
+    "2025-08-13",
+  ],
+  datasets: [
+    {
+      label: "能耗",
+      borderColor: "#2c7be5",
+      backgroundColor: "rgba(44, 123, 229, 0.2)",
+      data: [20, 40, 35, 60, 38],
+      fill: true,
+      tension: 0.4,
+    },
+  ],
+});
+
+const lineChartOptions = ref({
+  responsive: true,
+  maintainAspectRatio: false,
+  plugins: {
+    legend: {
+      display: false,
+    },
+    tooltip: {
+      callbacks: {
+        label: function () {
+          return `比力组织: 35.53%`;
+        },
+      },
+    },
+  },
+  scales: {
+    x: {
+      grid: {
+        display: false,
+      },
+      ticks: {
+        color: "#555",
+      },
+    },
+    y: {
+      grid: {
+        color: "#eee",
+      },
+      ticks: {
+        color: "#555",
+      },
+    },
+  },
+});
 </script>
 
 <style scoped>
-.dashboard {
+.dashboard-container {
   width: 100%;
   height: 100vh;
-  background: linear-gradient(135deg, #e8f4fd 0%, #d1e7dd 100%);
+  background: linear-gradient(to bottom, #eef5ff, #ffffff);
   color: #333;
-  display: grid;
-  grid-template-areas:
-    "header header header header"
-    "left center center right"
-    "bottom bottom bottom bottom";
-  grid-template-rows: 60px 1fr 380px;
-  grid-template-columns: 250px 1fr 1fr 300px;
-  gap: 15px;
-  padding: 15px;
-  overflow: hidden;
-}
-
-/* 顶部标题区域 */
-.header-section {
-  grid-area: header;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: rgba(74, 144, 226, 0.1);
-  border-radius: 10px;
-  padding: 15px;
-  border: 1px solid rgba(74, 144, 226, 0.3);
-}
-
-.title-container .main-title {
-  font-size: 2rem;
-  font-weight: 700;
-  margin: 0;
-  color: #4a90e2;
-  text-align: center;
-}
-
-/* 左侧设备监控面板 */
-.left-panel {
-  grid-area: left;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 10px;
-  padding: 15px;
-  border: 1px solid rgba(74, 144, 226, 0.2);
+  padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 15px;
+  gap: 20px;
+}
+
+.main-header {
+  height: 60px;
+  text-align: center;
+  font-size: 2.5rem;
+  font-weight: bold;
+  padding: 10px 0;
+  background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: 0 0 10px rgba(79, 172, 254, 0.5);
+}
+
+.main-content {
+  height: 85%;
+  display: flex;
+  gap: 20px;
+  min-height: 0; /* Prevents vertical overflow in flexbox */
+}
+
+.left-panel,
+.right-panel {
+  flex: 0 0 30%; /* Use percentage for responsive width */
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.center-panel {
+  flex: 1 1 40%; /* Allow center to grow and fill space */
+  min-width: 0; /* Prevents overflow issues */
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.panel-card {
+  background-color: #fff;
+  border: 1px solid #dce8f5;
+  border-radius: 8px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
 }
 
 .panel-header {
-  background: #4a90e2;
-  color: white;
-  padding: 8px 15px;
-  border-radius: 5px;
-  margin: -5px -5px 10px -5px;
+  margin-bottom: 15px;
+  padding-left: 10px;
+  border-left: 3px solid #2c7be5;
 }
 
-.panel-header h3 {
-  margin: 0;
-  font-size: 1rem;
-  font-weight: 600;
+.panel-title {
+  font-size: 1.2rem;
+  font-weight: bold;
+  color: #2c3e50;
 }
 
-.monitor-item {
+/* Left Panel */
+.energy-stats,
+.production-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
+.stat-item,
+.metric-item {
   display: flex;
   align-items: center;
-  gap: 15px;
-  padding: 12px;
-  background: rgba(74, 144, 226, 0.05);
-  border-radius: 8px;
-  border: 1px solid rgba(74, 144, 226, 0.1);
+  gap: 10px;
 }
 
-.monitor-icon .icon-circle {
+.icon-wrapper,
+.metric-icon {
   width: 40px;
   height: 40px;
-  background: #4a90e2;
   border-radius: 50%;
+  background-color: rgba(44, 123, 229, 0.1);
+  border: 1px solid rgba(44, 123, 229, 0.2);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.2rem;
-  color: white;
 }
 
-.monitor-content {
-  flex: 1;
+.icon-wrapper svg,
+.metric-icon svg {
+  width: 24px;
+  height: 24px;
+  color: #2c7be5;
 }
 
-.monitor-label {
+.stat-info p,
+.metric-info p {
+  margin: 0;
   font-size: 0.9rem;
-  color: #666;
-  margin-bottom: 5px;
+  color: #555;
 }
 
-.monitor-value {
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: #333;
+.stat-info span,
+.metric-info span {
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: #2c3e50;
 }
 
-.monitor-value .unit {
-  font-size: 0.9rem;
-  font-weight: 400;
-  color: #666;
-}
-
-/* 中间3D模型展示区域 */
-.center-section {
-  grid-area: center;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 10px;
-  padding: 15px;
-  border: 1px solid rgba(74, 144, 226, 0.2);
-}
-
-.model-container {
-  height: 100%;
+.device-monitoring {
   display: flex;
-  flex-direction: column;
+  justify-content: space-around;
+  text-align: center;
 }
 
-.threejs-wrapper {
-  flex: 1;
-  border-radius: 10px;
+.device-status p {
+  margin: 0;
+  font-size: 1rem;
+  color: #555;
+}
+
+.device-status span {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #2c7be5;
+}
+
+.chart-card {
+  flex-grow: 1;
+  background-color: #f8f9fa;
+  padding: 20px;
+}
+
+.chart-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 200px;
+}
+
+/* Center Panel */
+.model-viewer {
+  flex-grow: 1;
+  background-color: #000;
+  border-radius: 8px;
   overflow: hidden;
-  background: #000;
 }
 
 .threejs-view {
@@ -326,269 +506,84 @@ import ThreeJSView from "../components/ThreeJSView.vue";
   height: 100%;
 }
 
-/* 右侧状态监控面板 */
-.right-panel {
-  grid-area: right;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 10px;
-  padding: 15px;
-  border: 1px solid rgba(74, 144, 226, 0.2);
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
+.event-grid {
+  list-style: none;
+  padding: 0;
+  margin: 0;
 }
 
-.status-grid {
+.event-grid li {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-bottom: 20px;
-}
-
-.status-item {
-  background: rgba(74, 144, 226, 0.1);
-  border-radius: 8px;
-  padding: 10px;
-  text-align: center;
-  border: 1px solid rgba(74, 144, 226, 0.2);
-}
-
-.status-icon {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #4a90e2;
-  margin-bottom: 5px;
-}
-
-.status-label {
-  font-size: 0.8rem;
-  color: #666;
-}
-
-.panel-section {
-  background: rgba(74, 144, 226, 0.05);
-  border-radius: 8px;
-  padding: 15px;
-  border: 1px solid rgba(74, 144, 226, 0.1);
-}
-
-.section-header h4 {
-  margin: 0 0 10px 0;
-  font-size: 1rem;
-  color: #4a90e2;
-  background: #4a90e2;
-  color: white;
-  padding: 5px 10px;
-  border-radius: 5px;
-  margin: -5px -5px 10px -5px;
-}
-
-.chart-placeholder {
-  height: 80px;
-  background: rgba(74, 144, 226, 0.1);
-  border-radius: 5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-}
-
-.chart-line {
-  width: 80%;
-  height: 2px;
-  background: #4a90e2;
-  position: relative;
-}
-
-.chart-data {
-  position: absolute;
-  bottom: 5px;
-  left: 5px;
-  font-size: 0.7rem;
-  color: #666;
-}
-
-.mini-model {
-  height: 80px;
-  background: rgba(74, 144, 226, 0.1);
-  border-radius: 5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.model-3d-placeholder {
-  font-size: 2rem;
-  color: #4a90e2;
-  font-weight: 700;
-}
-
-/* 底部设备运行状态和空间管理 */
-.bottom-section {
-  grid-area: bottom;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 10px;
-  padding: 10px;
-  border: 1px solid rgba(74, 144, 226, 0.2);
-  display: grid;
-  grid-template-columns: 200px 1fr 300px;
-  gap: 10px;
-  height: 100%;
-  min-height: 450px;
-}
-
-.bottom-left,
-.bottom-center,
-.bottom-right {
-  background: rgba(74, 144, 226, 0.05);
-  border-radius: 8px;
-  padding: 10px;
-  border: 1px solid rgba(74, 144, 226, 0.1);
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.device-stats {
-  display: flex;
+  grid-template-columns: 2fr 1.5fr 1fr;
   gap: 15px;
-  justify-content: center;
   align-items: center;
-  flex: 1;
-}
-
-.device-item {
   text-align: center;
+  padding: 10px 0;
+  border-bottom: 1px solid #eee;
 }
 
-.device-icon {
-  font-size: 1.5rem;
-  margin-bottom: 5px;
+.event-grid li:last-child {
+  border-bottom: none;
 }
 
-.device-count {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #4a90e2;
-}
-
-.device-count span {
-  font-size: 0.8rem;
-  font-weight: 400;
-  color: #666;
-}
-
-.chart-container {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 80px;
-}
-
-.bar-chart {
-  width: 100%;
-  height: 60px;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-}
-
-.chart-placeholder-bars {
-  display: flex;
-  gap: 6px;
-  align-items: flex-end;
-  height: 100%;
-}
-
-.bar {
-  width: 15px;
-  background: linear-gradient(to top, #4a90e2, #74b9ff);
-  border-radius: 2px 2px 0 0;
-  min-height: 8px;
-}
-
-.space-info {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  flex: 1;
-  overflow-y: auto;
-}
-
-.space-item {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 4px 6px;
-  background: rgba(74, 144, 226, 0.1);
-  border-radius: 4px;
-  border: 1px solid rgba(74, 144, 226, 0.2);
-}
-
-.space-label {
-  font-size: 0.75rem;
-  color: #333;
-  font-weight: 500;
+.event-grid .description {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-align: left; /* Keep description left-aligned for readability */
 }
 
-.space-date {
-  font-size: 0.65rem;
-  color: #666;
+.event-grid .time {
+  color: #777;
+  font-size: 0.9rem;
 }
 
-/* 响应式设计 */
-@media (max-width: 1200px) {
-  .dashboard {
-    grid-template-areas:
-      "header header header"
-      "left center right"
-      "bottom bottom bottom";
-    grid-template-columns: 200px 1fr 250px;
-  }
-
-  .status-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .bottom-section {
-    grid-template-columns: 150px 1fr 250px;
-  }
+.event-grid .action {
+  color: #2c7be5;
+  text-decoration: none;
+  font-weight: bold;
 }
 
-@media (max-width: 768px) {
-  .dashboard {
-    grid-template-areas:
-      "header"
-      "center"
-      "left"
-      "right"
-      "bottom";
-    grid-template-columns: 1fr;
-    grid-template-rows: 60px 300px auto auto auto;
-    padding: 10px;
-    gap: 10px;
-  }
+.event-grid li.alarm .description {
+  color: #e53935;
+  font-weight: bold;
+}
 
-  .title-container .main-title {
-    font-size: 1.5rem;
-  }
+/* Right Panel */
+.metric-info span {
+  font-size: 0.8rem;
+  color: #555;
+}
 
-  .bottom-section {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto auto;
-  }
+.metric-info p {
+  font-size: 1.2rem;
+  font-weight: bold;
+  color: #2c3e50;
+}
 
-  .status-grid {
-    grid-template-columns: 1fr 1fr;
-  }
+.line-switch .tabs {
+  display: flex;
+  margin-bottom: 15px;
+}
 
-  .device-stats {
-    flex-direction: column;
-    gap: 10px;
-  }
+.line-switch button {
+  flex: 1;
+  padding: 10px;
+  border: none;
+  background-color: transparent;
+  color: #777;
+  cursor: pointer;
+  border-bottom: 2px solid #eee;
+}
+
+.line-switch button.active {
+  color: #2c7be5;
+  border-bottom: 2px solid #2c7be5;
+}
+
+.line-display {
+  height: 100px;
+  background-color: #f0f4f8;
+  border-radius: 8px;
 }
 </style>
