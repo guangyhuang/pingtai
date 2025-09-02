@@ -493,7 +493,7 @@ onUnmounted(() => {
   top: 20px;
   right: 20px;
   pointer-events: auto;
-  background: rgba(0, 0, 0, 0.6);
+  /* background: rgba(0, 0, 0, 0.6); */
   backdrop-filter: blur(10px);
   border-radius: 8px;
   padding: 8px;
