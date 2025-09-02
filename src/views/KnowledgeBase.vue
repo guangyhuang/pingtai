@@ -83,8 +83,8 @@
           <div class="card-content">
             <p>存储、管理和检索企业各类文档，支持全文搜索和智能分类</p>
             <div class="document-stats">
-              <div class="stat-item">6份PPT   3份PDF</div>
-              <div class="stat-item">4份Word   1份Excel</div>
+              <div class="stat-item">供应链文档：{{ documentStats.total }}份</div>
+              <div class="stat-item">PPT：{{ documentStats.ppt }}份 | PDF：{{ documentStats.pdf }}份</div>
             </div>
             <div class="card-actions">
               <a-button 
@@ -101,11 +101,186 @@
         </div>
       </div>
     </div>
+    
+    <!-- 文档库弹窗 -->
+    <a-modal
+      v-model:visible="documentModalVisible"
+      title="图谱库语料文档"
+      width="800px"
+      :footer="false"
+      @ok="documentModalVisible = false"
+      @cancel="documentModalVisible = false"
+    >
+      <div class="document-browser">
+        <div class="document-header">
+          <div class="document-path">
+            <icon-folder style="margin-right: 8px;" />
+            <span>{{ documentPath }}</span>
+          </div>
+          <a-button size="small" @click="refreshDocuments">
+            <template #icon><icon-refresh /></template>
+            刷新
+          </a-button>
+        </div>
+        
+        <div class="document-list">
+          <div v-if="documents.length === 0" class="empty-state">
+            <icon-file-empty style="font-size: 48px; color: #ccc;" />
+            <p>暂无文档</p>
+          </div>
+          <div 
+            v-else 
+            v-for="doc in documents" 
+            :key="doc.name"
+            class="document-item"
+            @click="openDocument(doc)"
+          >
+            <div class="document-icon">
+              <icon-file-pdf v-if="doc.type === 'pdf'" style="color: #ff4d4f;" />
+              <icon-file-powerpoint v-else-if="doc.type === 'ppt'" style="color: #ff7a00;" />
+              <icon-file-word v-else-if="doc.type === 'doc'" style="color: #1890ff;" />
+              <icon-file-excel v-else-if="doc.type === 'excel'" style="color: #52c41a;" />
+              <icon-file v-else style="color: #666;" />
+            </div>
+            <div class="document-info">
+              <div class="document-name">{{ doc.name }}</div>
+              <div class="document-details">
+                <span>{{ doc.size }}</span>
+                <span>{{ doc.modifiedTime }}</span>
+              </div>
+            </div>
+            <div class="document-actions">
+              <a-button size="small" type="text" @click.stop="downloadDocument(doc)">
+                <template #icon><icon-download /></template>
+                下载
+              </a-button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </a-modal>
   </div>
 </template>
 
 <script setup>
+import { ref, onMounted } from 'vue'
 import { Message } from '@arco-design/web-vue'
+
+// 响应式数据
+const documentModalVisible = ref(false)
+const documentPath = ref('G:\\working_project\\New_Project\\public\\图谱库语料')
+const documents = ref([])
+
+// 文档统计数据
+const documentStats = ref({
+  total: 14,
+  ppt: 6,
+  pdf: 3,
+  doc: 4,
+  excel: 1
+})
+
+// 模拟文档数据（基于实际文件列表）
+const mockDocuments = [
+  { 
+    name: '供应商质量问题数据包.xlsx', 
+    type: 'excel', 
+    size: '2.5MB', 
+    modifiedTime: '2024-01-15',
+    path: '/图谱库语料/供应商质量问题数据包.xlsx'
+  },
+  { 
+    name: '供应链.doc', 
+    type: 'doc', 
+    size: '1.2MB', 
+    modifiedTime: '2024-01-12',
+    path: '/图谱库语料/供应链.doc'
+  },
+  { 
+    name: '供应链.ppt', 
+    type: 'ppt', 
+    size: '5.8MB', 
+    modifiedTime: '2024-01-10',
+    path: '/图谱库语料/供应链.ppt'
+  },
+  { 
+    name: '供应链与供应链管理.pptx', 
+    type: 'ppt', 
+    size: '8.2MB', 
+    modifiedTime: '2024-01-08',
+    path: '/图谱库语料/供应链与供应链管理.pptx'
+  },
+  { 
+    name: '供应链基础业务流程知识学习资料.doc', 
+    type: 'doc', 
+    size: '3.1MB', 
+    modifiedTime: '2024-01-05',
+    path: '/图谱库语料/供应链基础业务流程知识学习资料.doc'
+  },
+  { 
+    name: '供应链战略及供应链的构建.ppt', 
+    type: 'ppt', 
+    size: '6.5MB', 
+    modifiedTime: '2024-01-03',
+    path: '/图谱库语料/供应链战略及供应链的构建.ppt'
+  },
+  { 
+    name: '供应链管理.doc', 
+    type: 'doc', 
+    size: '2.8MB', 
+    modifiedTime: '2024-01-01',
+    path: '/图谱库语料/供应链管理.doc'
+  },
+  { 
+    name: '供应链管理.ppt', 
+    type: 'ppt', 
+    size: '7.2MB', 
+    modifiedTime: '2023-12-28',
+    path: '/图谱库语料/供应链管理.ppt'
+  },
+  { 
+    name: '供应链管理基础知识.ppt', 
+    type: 'ppt', 
+    size: '4.9MB', 
+    modifiedTime: '2023-12-25',
+    path: '/图谱库语料/供应链管理基础知识.ppt'
+  },
+  { 
+    name: '基于知识图谱的国内供应链管理研究分析.pdf', 
+    type: 'pdf', 
+    size: '3.5MB', 
+    modifiedTime: '2023-12-20',
+    path: '/图谱库语料/基于知识图谱的国内供应链管理研究分析.pdf'
+  },
+  { 
+    name: '汽车零部件行业供应链质量管理与探讨——基于A公司在供应链质量管理的实践.pdf', 
+    type: 'pdf', 
+    size: '4.2MB', 
+    modifiedTime: '2023-12-18',
+    path: '/图谱库语料/汽车零部件行业供应链质量管理与探讨——基于A公司在供应链质量管理的实践.pdf'
+  },
+  { 
+    name: '浅论供应链质量管理.doc', 
+    type: 'doc', 
+    size: '1.8MB', 
+    modifiedTime: '2023-12-15',
+    path: '/图谱库语料/浅论供应链质量管理.doc'
+  },
+  { 
+    name: '知识共享-供应链动态能力与供应链绩效的关系研究.pdf', 
+    type: 'pdf', 
+    size: '3.8MB', 
+    modifiedTime: '2023-12-12',
+    path: '/图谱库语料/知识共享-供应链动态能力与供应链绩效的关系研究.pdf'
+  },
+  { 
+    name: '第八章供应链质量管理.ppt', 
+    type: 'ppt', 
+    size: '5.5MB', 
+    modifiedTime: '2023-12-10',
+    path: '/图谱库语料/第八章供应链质量管理.ppt'
+  }
+]
 
 // 知识库页面逻辑
 
@@ -136,14 +311,65 @@ const openVectorDatabase = () => {
 // 打开文档库
 const openDocumentLibrary = () => {
   try {
-    // 跳转到文档库查看器页面
-    window.location.href = '/document-library-viewer'
-    Message.success('正在打开文档库查看器')
+    // 显示文档库弹窗
+    documentModalVisible.value = true
+    loadDocuments()
+    Message.success('正在加载文档库')
   } catch (error) {
     console.error('打开文档库失败:', error)
     Message.error('打开文档库失败，请检查路径是否正确')
   }
 }
+
+// 加载文档列表
+const loadDocuments = () => {
+  // 模拟加载过程
+  setTimeout(() => {
+    documents.value = mockDocuments
+  }, 500)
+}
+
+// 刷新文档列表
+const refreshDocuments = () => {
+  Message.info('正在刷新文档列表...')
+  documents.value = []
+  loadDocuments()
+}
+
+// 打开文档
+const openDocument = (doc) => {
+  try {
+    // 构建完整的文档路径
+    const fullPath = `${window.location.origin}/public${doc.path}`
+    window.open(fullPath, '_blank')
+    Message.success(`正在打开文档: ${doc.name}`)
+  } catch (error) {
+    console.error('打开文档失败:', error)
+    Message.error(`打开文档失败: ${doc.name}`)
+  }
+}
+
+// 下载文档
+const downloadDocument = (doc) => {
+  try {
+    // 创建下载链接
+    const link = document.createElement('a')
+    link.href = `/public${doc.path}`
+    link.download = doc.name
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    Message.success(`正在下载文档: ${doc.name}`)
+  } catch (error) {
+    console.error('下载文档失败:', error)
+    Message.error(`下载文档失败: ${doc.name}`)
+  }
+}
+
+// 组件挂载时初始化
+onMounted(() => {
+  // 可以在这里进行初始化操作
+})
 
 
 </script>
@@ -354,6 +580,98 @@ const openDocumentLibrary = () => {
   flex: 1;
 }
 
+/* 文档浏览器样式 */
+.document-browser {
+  padding: 16px 0;
+}
+
+.document-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.document-path {
+  display: flex;
+  align-items: center;
+  color: #666;
+  font-size: 14px;
+}
+
+.document-list {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: #999;
+}
+
+.empty-state p {
+  margin-top: 16px;
+  font-size: 14px;
+}
+
+.document-item {
+  display: flex;
+  align-items: center;
+  padding: 12px;
+  margin-bottom: 8px;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.document-item:hover {
+  background-color: #f8f9fa;
+  border-color: #d9d9d9;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.document-icon {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  margin-right: 12px;
+}
+
+.document-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.document-name {
+  font-weight: 500;
+  color: #1d2129;
+  margin-bottom: 4px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.document-details {
+  display: flex;
+  gap: 16px;
+  font-size: 12px;
+  color: #86909c;
+}
+
+.document-actions {
+  flex-shrink: 0;
+  margin-left: 12px;
+}
+
 /* 响应式设计 */
 @media (max-width: 768px) {
   .knowledge-sections {
@@ -369,6 +687,21 @@ const openDocumentLibrary = () => {
     flex-direction: column;
     text-align: center;
     gap: 12px;
+  }
+  
+  .document-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  
+  .document-icon {
+    margin-right: 0;
+  }
+  
+  .document-details {
+    flex-direction: column;
+    gap: 4px;
   }
 }
 </style>
