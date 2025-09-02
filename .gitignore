@@ -46,4 +46,4 @@ pids
 .npm
 
 # 大文件
-public
+/public/
