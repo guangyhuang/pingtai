@@ -165,19 +165,21 @@
             :key="device.id"
             class="device-card"
           >
-            <div class="device-info">
-              <div class="device-name">{{ device.name }}</div>
-              <div class="device-location">{{ device.location }}</div>
+            <div class="device-left">
+              <div class="device-info">
+                <div class="device-name">{{ device.name }}</div>
+                <div class="device-location">{{ device.location }}</div>
+              </div>
+              <div class="device-control">
+                <a-switch 
+                  v-model="device.status" 
+                  :checked-color="device.status ? '#52c41a' : '#d9d9d9'"
+                  @change="toggleDevice(device)"
+                />
+              </div>
             </div>
             <div class="device-image">
-              <component :is="device.icon" />
-            </div>
-            <div class="device-control">
-              <a-switch 
-                v-model="device.status" 
-                :checked-color="device.status ? '#52c41a' : '#d9d9d9'"
-                @change="toggleDevice(device)"
-              />
+              <img :src="device.icon" :alt="device.name" />
             </div>
           </div>
         </div>
@@ -240,37 +242,37 @@ const rooms = ref(['全部设备', '客厅', '卧室', '卫生间'])
 const devices = ref([
   {
     id: 1,
-    name: '智能摄像头',
+    name: '智能摄像机',
     location: '客厅 | 打开',
-    icon: IconUser,
+    icon: '/icon_smarthome/摄像头.png',
     status: true
   },
   {
     id: 2,
     name: '打印机',
     location: '客厅 | 打开',
-    icon: IconApps,
+    icon: '/icon_smarthome/打印机.png',
     status: true
   },
   {
     id: 3,
     name: '扫地机器人',
     location: '客厅 | 关闭',
-    icon: IconCloud,
+    icon: '/icon_smarthome/扫地机器人.png',
     status: false
   },
   {
     id: 4,
     name: '空调',
     location: '客厅 | 打开',
-    icon: IconFire,
+    icon: '/icon_smarthome/空调.png',
     status: true
   },
   {
     id: 5,
     name: '卧室灯',
     location: '卧室 | 打开',
-    icon: IconThunderbolt,
+    icon: '/icon_smarthome/卧室灯.png',
     status: true
   }
 ])
@@ -522,7 +524,7 @@ onUnmounted(() => {
 
 .room-scene {
   width: 100%;
-  height: 300px;
+  height: 240px;
   background: #f8f9fa;
   flex: 1;
 }
@@ -571,24 +573,44 @@ onUnmounted(() => {
 /* 设备网格 */
 .device-grid {
   display: flex;
-  gap: 16px;
+  gap: 12px;
   overflow-x: auto;
   padding: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: #ddd transparent;
+}
+
+.device-grid::-webkit-scrollbar {
+  height: 6px;
+}
+
+.device-grid::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.device-grid::-webkit-scrollbar-thumb {
+  background: #ddd;
+  border-radius: 3px;
+}
+
+.device-grid::-webkit-scrollbar-thumb:hover {
+  background: #bbb;
 }
 
 .device-card {
   background: #f8f9fa;
   border-radius: 12px;
-  padding: 16px;
+  padding: 2px;
   border: 2px solid transparent;
   transition: all 0.3s ease;
-  min-width: 160px;
-  width: 160px;
+  min-width: 220px;
+  width: 220px;
+  height: 100px;
   flex-shrink: 0;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  text-align: center;
+  text-align: left;
 }
 
 .device-card:hover {
@@ -597,28 +619,40 @@ onUnmounted(() => {
 }
 
 .device-image {
-  width: 60px;
-  height: 60px;
+  width: 80px;
+  height: calc(100% );
   border-radius: 8px;
   overflow: hidden;
-  background: #fff;
-  margin-bottom: 12px;
+  background: rgba(255, 255, 255, 0.8);
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+  margin: 8px;
+  border: 1px solid rgba(24, 144, 255, 0.1);
 }
 
-.device-image .arco-icon {
-  font-size: 32px;
-  color: #1890ff;
+.device-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 4px;
 }
 
-.device-info {
-  margin-bottom: 8px;
+.device-left {
   flex: 1;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: space-between;
+  height: 100%;
+  padding: 5px;
+}
+
+.device-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  margin-bottom: 8px;
 }
 
 .device-name {
@@ -635,8 +669,8 @@ onUnmounted(() => {
 
 .device-control {
   display: flex;
-  justify-content: center;
-  margin-top: auto;
+  justify-content: flex-start;
+  align-items: center;
 }
 
 /* 右侧面板 */
@@ -654,31 +688,39 @@ onUnmounted(() => {
 .panel-card {
   background: rgba(255, 255, 255, 0.9);
   border-radius: 12px;
-  padding: 16px;
+  padding: 12px; /* 减小内边距以获得更多空间 */
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  display: flex;
+  flex-direction: column;
 }
 
 .card-header {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: 6px; /* 减小间距 */
+  margin-bottom: 8px; /* 减小底部间距 */
+  flex-shrink: 0; /* 防止header被压缩 */
 }
 
 .card-icon {
-  width: 24px;
-  height: 24px;
+  width: 20px; /* 减小图标尺寸 */
+  height: 20px; /* 减小图标尺寸 */
   display: flex;
   align-items: center;
   justify-content: center;
   color: #1890ff;
-  font-size: 16px;
+  font-size: 14px; /* 减小图标字体大小 */
+  flex-shrink: 0; /* 防止图标被压缩 */
 }
 
 .card-title {
-  font-size: 14px;
+  font-size: 12px; /* 减小字体大小 */
   font-weight: 600;
   color: #333;
+  line-height: 1.2; /* 增加行高 */
+  white-space: nowrap; /* 防止换行 */
+  overflow: hidden; /* 隐藏溢出 */
+  text-overflow: ellipsis; /* 显示省略号 */
 }
 
 .card-subtitle {
@@ -689,24 +731,31 @@ onUnmounted(() => {
 
 /* 房间总耗 */
 .energy-overview {
-  min-height: 240px;
-  flex: 0.6; /* 让这个卡片占据更多可用空间 */
+  min-height: 200px; /* 增加最小高度确保足够空间 */
+  flex: 0.40; /* 占用46%的空间 */
+  overflow: hidden; /* 防止内容溢出 */
 }
 
 .energy-chart {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0; /* 防止被压缩 */
 }
 
 .chart-container {
   width: 100%;
-  height: 120px;
-  margin-bottom: 16px;
+  min-height: 120px; /* 增加图表高度 */
+  margin-bottom: 10px;
+  flex-shrink: 0; /* 防止图表被压缩 */
 }
 
 .energy-legend {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+  flex: none; /* 不占用额外空间 */
+  overflow-y: auto; /* 如果图例过多可以滚动 */
 }
 
 .legend-item {
@@ -734,81 +783,126 @@ onUnmounted(() => {
 
 /* 日能耗 */
 .daily-energy {
-  min-height: 150px;
-  flex: 0.5; /* 让这个卡片也占据一定的可用空间，但比房间总耗稍小 */
+  min-height: 200px; /* 减少最小高度给房间总耗更多空间 */
+  flex: 0.27; /* 占用27%的空间 */
+  overflow: hidden; /* 防止内容溢出 */
+}
+
+.daily-chart {
+  display: flex;
+  flex-direction: column;
+  flex: 1; /* 使用flex: 1 自动填充剩余空间 */
 }
 
 .daily-chart .chart-container {
-  height: 250px;
+  flex: 1; /* 自适应剩余高度 */
+  min-height: 120px; /* 保证最小高度 */
 }
 
 /* 家庭能耗 */
+.family-energy {
+  flex: 0.09; /* 占用9%的空间 */
+  min-height: 100px; /* 增加最小高度 */
+}
+
 .energy-info {
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1; /* 使用flex: 1 自动填充剩余空间 */
+  overflow: hidden;
+  padding: 8px 4px; /* 增加内边距 */
 }
 
 .energy-main {
   display: flex;
   align-items: baseline;
   justify-content: center;
-  gap: 4px;
-  margin-bottom: 8px;
+  gap: 3px;
+  margin-bottom: 4px; /* 减少底部间距 */
 }
 
 .energy-number {
-  font-size: 28px;
+  font-size: 20px; /* 减小字体大小 */
   font-weight: 700;
   color: #1890ff;
+  line-height: 1;
 }
 
 .energy-unit {
-  font-size: 14px;
+  font-size: 12px; /* 减小字体大小 */
   color: #666;
 }
 
 .energy-period {
-  font-size: 12px;
+  font-size: 10px; /* 减小字体大小 */
   color: #999;
-  margin-left: 8px;
+  margin-left: 6px;
 }
 
 .energy-note {
-  font-size: 11px;
+  font-size: 9px; /* 减小字体大小 */
   color: #999;
+  line-height: 1.2;
 }
 
 /* 家庭用水 */
+.family-water {
+  flex: 0.09; /* 占用9%的空间 */
+  min-height: 100px; /* 增加最小高度 */
+}
+
 .water-info {
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1; /* 使用flex: 1 自动填充剩余空间 */
+  overflow: hidden;
+  padding: 8px 4px; /* 增加内边距 */
 }
 
 .water-status {
-  font-size: 16px;
+  font-size: 14px; /* 减小字体大小 */
   font-weight: 600;
   color: #1890ff;
-  margin-bottom: 8px;
+  margin-bottom: 4px; /* 减少底部间距 */
+  line-height: 1.2;
 }
 
 .water-details {
-  font-size: 11px;
+  font-size: 10px; /* 减小字体大小 */
   color: #999;
-  line-height: 1.4;
+  line-height: 1.3;
 }
 
 /* 家庭网络 */
+.family-network {
+  flex: 0.09; /* 占用9%的空间 */
+  min-height: 100px; /* 增加最小高度 */
+}
+
 .network-info {
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  flex: 1; /* 使用flex: 1 自动填充剩余空间 */
+  overflow: hidden;
+  padding: 8px 4px; /* 增加内边距 */
 }
 
 .network-status {
-  font-size: 16px;
+  font-size: 14px; /* 减小字体大小 */
   font-weight: 600;
   color: #52c41a;
-  margin-bottom: 8px;
+  margin-bottom: 4px; /* 减少底部间距 */
+  line-height: 1.2;
 }
 
 .network-details {
-  font-size: 11px;
+  font-size: 10px; /* 减小字体大小 */
   color: #999;
   line-height: 1.4;
 }
@@ -856,7 +950,7 @@ onUnmounted(() => {
   }
   
   .room-scene {
-    height: 200px;
+    height: 180px;
   }
 }
 </style>

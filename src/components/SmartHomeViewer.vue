@@ -41,8 +41,8 @@
       </a-button-group>
     </div>
     
-    <!-- 模型信息面板 -->
-    <div class="info-panel" v-if="!loading && model">
+    <!-- 模型信息面板 - 暂时隐藏 -->
+    <!-- <div class="info-panel" v-if="!loading && model">
       <a-button 
         @click="showModelInfo = !showModelInfo" 
         type="text" 
@@ -71,7 +71,7 @@
           <span class="info-value">{{ modelStats.textures }}</span>
         </div>
       </div>
-    </div>
+    </div> -->
   </div>
 </template>
 
