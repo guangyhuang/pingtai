@@ -38,14 +38,14 @@
         </a-button-group>
       </div>
       
-      <!-- 缓存状态指示器 -->
-      <div class="cache-info" v-if="!loading">
+      <!-- 缓存状态指示器 - 暂时隐藏 -->
+      <!-- <div class="cache-info" v-if="!loading">
         <a-tooltip content="模型缓存状态">
           <div class="cache-indicator" :class="{ 'cached': isModelCached }">
             <icon-database />
           </div>
         </a-tooltip>
-      </div>
+      </div> -->
     </div>
     
     <!-- 性能监控组件 -->
