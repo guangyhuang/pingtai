@@ -299,7 +299,7 @@ export const systemAPI = {
 // ================== 三维模型生成 API ==================
 // 创建专门用于3D生成服务的API实例
 const ai3dClient = axios.create({
-  baseURL: 'http://localhost:3002',
+  baseURL: 'http://localhost:4002',
   timeout: 600000,
   headers: { 'Content-Type': 'application/json' }
 })

@@ -65,8 +65,6 @@
       <div class="result" v-show="showViewer">
         <div class="row" v-if="status==='DONE' && fileUrl">
           <div>文件类型：{{ fileType }}</div>
-          <!-- 直接使用本地 /files/... 地址，无需代理 -->
-          <a :href="fileUrl" target="_blank">下载结果</a>
           <button class="btn" @click="downloadToPC" v-if="fileUrl">保存到我的电脑</button>
         </div>
 
@@ -136,7 +134,6 @@
            <div class="panel-header">
              <h3>生成结果</h3>
              <div v-if="status==='DONE' && fileUrl" class="result-actions">
-               <a :href="fileUrl" target="_blank" class="btn btn-small">下载</a>
                <button class="btn btn-small" @click="downloadToPC">保存</button>
              </div>
            </div>
@@ -168,7 +165,7 @@ import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader.js'
 
 // ================== 基础配置 ==================
-const BASE = 'http://localhost:3002' // 如用 Vite 代理到 3002，可设为 '' 并配 proxy
+const BASE = 'http://localhost:4002' // 如用 Vite 代理到 4002，可设为 '' 并配 proxy
 
 // ================== 业务状态 ==================
 const mode = ref('image')
