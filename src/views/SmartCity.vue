@@ -897,7 +897,7 @@ const toggleAutoRotate = () => {
 
 .left-panel,
 .right-panel {
-  flex: 0 0 30%;
+  flex: 0 0 25%;
   display: flex;
   flex-direction: column;
   gap: 20px;
@@ -912,7 +912,7 @@ const toggleAutoRotate = () => {
 }
 
 .center-panel {
-  flex: 1 1 40%;
+  flex: 1 1 50%;
   min-width: 0;
   display: flex;
   flex-direction: column;
