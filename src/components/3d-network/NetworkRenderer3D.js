@@ -39,6 +39,12 @@ export default class NetworkRenderer3D {
     this.layoutMode = 'force'
     this.showLabels = true
     
+    // 高亮状态
+    this.selectedNode = null
+    this.highlightedNodes = new Set()
+    this.highlightedEdges = new Set()
+    this.isHighlightMode = false
+    
     // 标签相关
     this.nodeLabels = []
     this.labelObjects = []
@@ -55,8 +61,6 @@ export default class NetworkRenderer3D {
     // 交互
     this.mouse = new THREE.Vector2()
     this.raycaster = new THREE.Raycaster()
-    this.selectedNode = null
-    this.highlightedNodes = []
     
     // 回调函数
     this.onDataUpdate = null
@@ -303,6 +307,46 @@ export default class NetworkRenderer3D {
   }
 
   /**
+   * 应用边的原始颜色（基于节点颜色的渐变）
+   */
+  applyEdgeOriginalColors() {
+    if (!this.edgeGeometry) return
+
+    const colorAttribute = this.edgeGeometry.attributes.color
+    const edges = Object.values(this.graph.edges)
+    const nodes = this.graph.nodes
+    
+    // 创建临时的几何体生成器来获取节点颜色
+    const geometryGenerator = new GeometryGenerator(this.graph)
+    
+    edges.forEach((edge, index) => {
+      const sourceNode = nodes[edge.source]
+      const targetNode = nodes[edge.target]
+      
+      if (sourceNode && targetNode) {
+        // 获取源节点和目标节点的颜色
+        const sourceColor = geometryGenerator.getNodeColorRGB(sourceNode)
+        const targetColor = geometryGenerator.getNodeColorRGB(targetNode)
+        
+        // 每条边有2个顶点，每个顶点3个颜色分量
+        const startIndex = index * 6
+        
+        // 源节点颜色（边的起点）
+        colorAttribute.array[startIndex] = sourceColor.r
+        colorAttribute.array[startIndex + 1] = sourceColor.g
+        colorAttribute.array[startIndex + 2] = sourceColor.b
+        
+        // 目标节点颜色（边的终点）
+        colorAttribute.array[startIndex + 3] = targetColor.r
+        colorAttribute.array[startIndex + 4] = targetColor.g
+        colorAttribute.array[startIndex + 5] = targetColor.b
+      }
+    })
+
+    colorAttribute.needsUpdate = true
+  }
+
+  /**
    * 创建材质
    */
   createMaterials() {
@@ -335,7 +379,7 @@ export default class NetworkRenderer3D {
     this.edgeMaterial = new THREE.LineBasicMaterial({
       vertexColors: true,
       transparent: true,
-      opacity: 0.2
+      opacity: 0.2  // 默认透明度，让边不那么突出
     })
   }
 
@@ -371,27 +415,54 @@ export default class NetworkRenderer3D {
       // 获取节点颜色
       const nodeColor = this.getNodeColor(node)
       
+      // 根据高亮状态调整文本属性
+      let textColor = nodeColor
+      let fontSize = 224
+      let opacity = 1.0
+      let scale = 20
+      
+      if (this.isHighlightMode) {
+        if (this.highlightedNodes.has(index)) {
+          // 高亮节点：增强显示
+          opacity = 1.0
+          scale = 25 // 稍微放大
+          // 保持原始颜色
+        } else {
+          // 非高亮节点：变暗变小
+          opacity = 0.3
+          scale = 15 // 缩小
+          textColor = '#666666' // 变成灰色
+        }
+        
+        // 特别处理选中节点
+        if (this.selectedNode !== null && index === this.selectedNode) {
+          opacity = 1.0
+          scale = 30 // 最大
+          textColor = '#ffff00' // 黄色突出
+        }
+      }
+      
       // 创建文字纹理
-      const textData = this.createTextTexture(node.name, nodeColor, 224)
+      const textData = this.createTextTexture(node.name, textColor, fontSize)
       
       // 创建材质
       const material = new THREE.SpriteMaterial({ 
         map: textData.texture,
-        transparent: true
+        transparent: true,
+        opacity: opacity
       })
       
       // 创建精灵
       const sprite = new THREE.Sprite(material)
       
       // 设置标签位置（稍微偏移以避免与节点重叠）
-      const x = positionAttribute.array[index * 3]
-      const y = positionAttribute.array[index * 3 + 1] + 30 // 向上偏移30单位
+      const x = positionAttribute.array[index * 3] - 50 // 向左偏移50单位
+      const y = positionAttribute.array[index * 3 + 1]     // 垂直居中
       const z = positionAttribute.array[index * 3 + 2]
       
       sprite.position.set(x, y, z)
       
-      // 设置精灵大小（固定大小，不会随距离缩放）
-      const scale = 20 // 固定缩放比例
+      // 设置精灵大小（根据高亮状态调整）
       sprite.scale.set(textData.width / 4 * scale / 100, textData.height / 4 * scale / 100, 1)
       
       // 添加到场景
@@ -429,8 +500,8 @@ export default class NetworkRenderer3D {
     const positionAttribute = this.nodeGeometry.attributes.position
     
     this.labelObjects.forEach((labelObject, index) => {
-      const x = positionAttribute.array[index * 3]
-      const y = positionAttribute.array[index * 3 + 1] + 30 // 向上偏移30单位
+      const x = positionAttribute.array[index * 3] - 50 // 向左偏移50单位
+      const y = positionAttribute.array[index * 3 + 1]     // 垂直居中
       const z = positionAttribute.array[index * 3 + 2]
       
       labelObject.position.set(x, y, z)
@@ -781,7 +852,7 @@ export default class NetworkRenderer3D {
    * 螺旋线布局
    */
   calculateSpiralPositions(positions, nodeCount) {
-    const maxRadius = 800
+    const maxRadius = 500
     
     for (let i = 0; i < nodeCount; i++) {
       const t = i / nodeCount
@@ -790,7 +861,7 @@ export default class NetworkRenderer3D {
       
       positions[i * 3] = Math.cos(angle) * radius
       positions[i * 3 + 1] = Math.sin(angle) * radius
-      positions[i * 3 + 2] = (t - 0.5) * 200 // Z轴变化
+      positions[i * 3 + 2] = (t - 0.5) * 1600 // Z轴变化
     }
   }
 
@@ -872,6 +943,7 @@ export default class NetworkRenderer3D {
   bindEvents() {
     window.addEventListener('resize', () => this.onWindowResize())
     this.canvas.addEventListener('click', (event) => this.onMouseClick(event))
+    this.canvas.addEventListener('dblclick', (event) => this.onMouseDoubleClick(event))
     this.canvas.addEventListener('mousemove', (event) => this.onMouseMove(event))
   }
 
@@ -899,16 +971,46 @@ export default class NetworkRenderer3D {
     
     this.raycaster.setFromCamera(this.mouse, this.camera)
     
+    let nodeClicked = false
+    
     if (this.nodeMesh) {
       const intersects = this.raycaster.intersectObject(this.nodeMesh)
       if (intersects.length > 0) {
         const nodeIndex = intersects[0].index
         this.selectNode(nodeIndex)
+        nodeClicked = true
         
         if (this.onNodeClick) {
           this.onNodeClick(nodeIndex, this.getNodeInfo(nodeIndex))
         }
       }
+    }
+    
+    // 单击空白不再清除高亮，改为双击空白清除
+  }
+
+  /**
+   * 鼠标双击处理
+   */
+  onMouseDoubleClick(event) {
+    const rect = this.canvas.getBoundingClientRect()
+    this.mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1
+    this.mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1
+    
+    this.raycaster.setFromCamera(this.mouse, this.camera)
+    
+    let nodeClicked = false
+    
+    if (this.nodeMesh) {
+      const intersects = this.raycaster.intersectObject(this.nodeMesh)
+      if (intersects.length > 0) {
+        nodeClicked = true
+      }
+    }
+    
+    // 双击空白区域时清除高亮
+    if (!nodeClicked && this.isHighlightMode) {
+      this.clearHighlight()
     }
   }
 
@@ -923,27 +1025,261 @@ export default class NetworkRenderer3D {
    * 选择节点
    */
   selectNode(nodeIndex) {
-    this.selectedNode = nodeIndex
-    this.highlightNodeAndNeighbors(nodeIndex)
+    if (this.selectedNode === nodeIndex && this.isHighlightMode) {
+      // 如果点击的是已选中的节点，取消高亮
+      this.clearHighlight()
+    } else {
+      // 选择新节点并高亮
+      this.selectedNode = nodeIndex
+      this.highlightNodeAndNeighbors(nodeIndex)
+    }
   }
 
   /**
    * 高亮节点和邻居
    */
   highlightNodeAndNeighbors(nodeIndex) {
+    if (!this.nodeGeometry || !this.edgeGeometry) return
+    
+    // 如果点击的是已选中的节点，则取消高亮（切换功能）
+    if (this.selectedNode === nodeIndex && this.isHighlightMode) {
+      this.clearHighlight()
+      return
+    }
+    
+    this.isHighlightMode = true
+    this.selectedNode = nodeIndex
+    this.highlightedNodes.clear()
+    this.highlightedEdges.clear()
+    
+    // 获取节点列表
+    const nodes = Object.values(this.graph.nodes).sort((a, b) => a.id - b.id)
+    const selectedNode = nodes[nodeIndex]
+    if (!selectedNode) return
+    
+    console.log('高亮节点:', selectedNode.name, 'ID:', selectedNode.id)
+    
+    // 找到所有相关的节点和边
+    this.highlightedNodes.add(nodeIndex)
+    
+    // 遍历所有边，找到与选中节点相关的边和邻居节点
+    const edges = Object.values(this.graph.edges)
+    let connectedEdges = 0
+    console.log('开始查找邻居节点，选中节点ID:', selectedNode.id)
+    console.log('总边数:', edges.length)
+    
+    edges.forEach((edge, edgeIndex) => {
+      console.log(`检查边 ${edgeIndex}: source=${edge.source}, target=${edge.target}`)
+      // 边的source/target是节点名称(字符串)，需要与selectedNode.name比较
+      if (edge.source === selectedNode.name || edge.target === selectedNode.name) {
+        connectedEdges++
+        this.highlightedEdges.add(edgeIndex)
+        console.log(`找到连接边 ${edgeIndex}`)
+        
+        // 添加邻居节点
+        const neighborName = edge.source === selectedNode.name ? edge.target : edge.source
+        console.log(`邻居节点名称: ${neighborName}`)
+        const neighborIndex = nodes.findIndex(node => node.name === neighborName)
+        console.log(`邻居节点索引: ${neighborIndex}`)
+        if (neighborIndex !== -1) {
+          this.highlightedNodes.add(neighborIndex)
+          console.log(`添加邻居节点到高亮集合: ${neighborIndex}, 节点名称: ${nodes[neighborIndex].name}`)
+        } else {
+          console.log(`警告：未找到邻居节点，名称: ${neighborName}`)
+        }
+      }
+    })
+    
+    console.log('连接边数量:', connectedEdges, '高亮节点总数:', this.highlightedNodes.size, '高亮边数量:', this.highlightedEdges.size)
+    console.log('高亮节点索引:', Array.from(this.highlightedNodes))
+    console.log('高亮边索引:', Array.from(this.highlightedEdges))
+    
+    this.updateHighlightEffect()
+  }
+
+  /**
+   * 更新高亮效果
+   */
+  updateHighlightEffect() {
+    this.updateNodeHighlight()
+    this.updateNodeSize()
+    this.updateEdgeHighlight()
+    
+    // 重新创建文本标签以应用高亮样式
+    this.createNodeLabels()
+  }
+
+  /**
+   * 更新节点大小效果
+   */
+  updateNodeSize() {
     if (!this.nodeGeometry) return
     
-    // 重置所有颜色
-    this.applyNodeTypeColors()
+    const sizeAttribute = this.nodeGeometry.attributes.size
+    const nodes = Object.values(this.graph.nodes).sort((a, b) => a.id - b.id)
+    
+    if (this.isHighlightMode) {
+      // 恢复原始大小
+      nodes.forEach((node, index) => {
+        const degree = Object.values(this.graph.edges).filter(edge => 
+          edge.source === node.id || edge.target === node.id
+        ).length
+        const originalSize = Math.max(5, Math.min(20, degree * 2)) * 2
+        
+        if (this.highlightedNodes.has(index)) {
+          // 选中节点和邻居节点：增大
+          if (index === this.selectedNode) {
+            sizeAttribute.array[index] = originalSize * 1.8 // 选中节点最大
+          } else {
+            sizeAttribute.array[index] = originalSize * 1.4 // 邻居节点适中增大
+          }
+        } else {
+          // 其他节点：保持原始大小或稍微缩小
+          sizeAttribute.array[index] = originalSize * 0.8
+        }
+      })
+    } else {
+      // 正常状态：恢复原始大小
+      nodes.forEach((node, index) => {
+        const degree = Object.values(this.graph.edges).filter(edge => 
+          edge.source === node.id || edge.target === node.id
+        ).length
+        sizeAttribute.array[index] = Math.max(5, Math.min(20, degree * 2)) * 2
+      })
+    }
+    
+    sizeAttribute.needsUpdate = true
+  }
+
+  /**
+   * 更新节点高亮效果
+   * 三种状态：
+   * 1. 正常状态：原始颜色
+   * 2. 激活状态：选中节点和邻居节点保持原色或稍微增强
+   * 3. 未激活状态：其他节点变暗
+   */
+  updateNodeHighlight() {
+    if (!this.nodeGeometry) return
     
     const colorAttribute = this.nodeGeometry.attributes.color
+    const nodes = Object.values(this.graph.nodes).sort((a, b) => a.id - b.id)
     
-    // 高亮选中节点（白色）
-    colorAttribute.array[nodeIndex * 3] = 1
-    colorAttribute.array[nodeIndex * 3 + 1] = 1
-    colorAttribute.array[nodeIndex * 3 + 2] = 1
+    // 重置所有节点颜色到原始类型颜色
+    this.applyNodeTypeColors()
+    
+    if (this.isHighlightMode) {
+      console.log('应用节点高亮模式, 高亮节点:', Array.from(this.highlightedNodes))
+      
+      // 处理未激活状态：变暗所有非高亮节点
+      for (let i = 0; i < nodes.length; i++) {
+        if (!this.highlightedNodes.has(i)) {
+          // 未激活状态：适度变暗，保持可见性
+          colorAttribute.array[i * 3] *= 0.25      // 红色分量
+          colorAttribute.array[i * 3 + 1] *= 0.25  // 绿色分量
+          colorAttribute.array[i * 3 + 2] *= 0.25  // 蓝色分量
+          console.log(`节点 ${i} (${nodes[i]?.name}) 变暗`)
+        } else {
+          console.log(`节点 ${i} (${nodes[i]?.name}) 保持高亮`)
+        }
+      }
+      
+      // 处理激活状态：选中节点特别突出
+      if (this.selectedNode !== null) {
+        // 选中节点：增强亮度但保持原色调
+        const selectedIndex = this.selectedNode * 3
+        colorAttribute.array[selectedIndex] = Math.min(1.0, colorAttribute.array[selectedIndex] * 2.0)
+        colorAttribute.array[selectedIndex + 1] = Math.min(1.0, colorAttribute.array[selectedIndex + 1] * 2.0)
+        colorAttribute.array[selectedIndex + 2] = Math.min(1.0, colorAttribute.array[selectedIndex + 2] * 2.0)
+      }
+      
+      // 邻居节点：明显增强，使其突出显示
+      this.highlightedNodes.forEach(nodeIndex => {
+        if (nodeIndex !== this.selectedNode) {
+          // 邻居节点：显著增强亮度
+          const neighborIndex = nodeIndex * 3
+          colorAttribute.array[neighborIndex] = Math.min(1.0, colorAttribute.array[neighborIndex] * 1.8)
+          colorAttribute.array[neighborIndex + 1] = Math.min(1.0, colorAttribute.array[neighborIndex + 1] * 1.8)
+          colorAttribute.array[neighborIndex + 2] = Math.min(1.0, colorAttribute.array[neighborIndex + 2] * 1.8)
+        }
+      })
+    }
     
     colorAttribute.needsUpdate = true
+  }
+
+  /**
+   * 更新边高亮效果
+   * 三种状态：
+   * 1. 正常状态：原始颜色和透明度
+   * 2. 激活状态：相关边突出显示
+   * 3. 未激活状态：其他边变暗变透明
+   */
+  updateEdgeHighlight() {
+    if (!this.edgeGeometry) return
+    
+    const edges = Object.values(this.graph.edges)
+    
+    if (this.isHighlightMode) {
+      console.log('应用边高亮模式, 高亮边:', Array.from(this.highlightedEdges))
+      
+      // 先恢复所有边的原始颜色
+      this.applyEdgeOriginalColors()
+      
+      const colorAttribute = this.edgeGeometry.attributes.color
+      
+      // 遍历所有边，设置不同的显示效果
+      for (let i = 0; i < edges.length; i++) {
+        const isHighlighted = this.highlightedEdges.has(i)
+        
+        // 每条边有2个顶点，每个顶点3个颜色分量
+        const startIndex = i * 6 // 每条边6个值(2顶点 * 3颜色分量)
+        
+        if (isHighlighted) {
+          console.log('高亮边索引:', i)
+          // 激活状态：设置为明亮的黄色，使其非常明显
+          for (let j = 0; j < 6; j += 3) {
+            colorAttribute.array[startIndex + j] = 1.0     // 红色
+            colorAttribute.array[startIndex + j + 1] = 1.0 // 绿色
+            colorAttribute.array[startIndex + j + 2] = 0.0 // 蓝色 (黄色)
+          }
+        } else {
+          // 未激活状态：基于原始颜色变暗
+          for (let j = 0; j < 6; j++) {
+            colorAttribute.array[startIndex + j] *= 0.05
+          }
+        }
+      }
+      
+      colorAttribute.needsUpdate = true
+      this.edgeMaterial.opacity = 1.0 // 高亮模式下提高整体透明度
+    } else {
+      // 正常状态：恢复原始颜色
+      this.applyEdgeOriginalColors()
+      this.edgeMaterial.opacity = 0.4 // 正常状态的透明度
+    }
+  }
+
+  /**
+   * 清除高亮效果，恢复到正常状态
+   */
+  clearHighlight() {
+    this.isHighlightMode = false
+    this.selectedNode = null
+    this.highlightedNodes.clear()
+    this.highlightedEdges.clear()
+    
+    // 恢复节点到正常状态
+    this.applyNodeTypeColors()
+    this.updateNodeSize() // 恢复节点大小
+    
+    // 恢复边到正常状态
+    this.applyEdgeOriginalColors()
+    
+    // 重新创建文本标签以恢复正常样式
+    this.createNodeLabels()
+    
+    // 恢复边的正常透明度
+    this.edgeMaterial.opacity = 0.4
   }
 
   /**
