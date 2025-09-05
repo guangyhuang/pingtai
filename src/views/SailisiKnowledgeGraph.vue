@@ -2,32 +2,108 @@
   <div class="knowledge-graph-page">
     <div class="page-header">
       <h2>赛力斯知识图谱</h2>
-      <p>展示工厂知识结构和关系网络</p>
+      <p>交互式3D知识结构和关系网络可视化</p>
     </div>
 
     <div class="page-content">
       <div class="content-main">
         <div class="graph-container">
-          <svg id="graph-svg" width="100%" height="100%"></svg>
+          <!-- 3D画布 -->
+          <canvas ref="canvas" id="knowledge-graph-canvas"></canvas>
+          
+          <!-- 控制面板 -->
+          <div class="controls-panel">
+            <h3>可视化控制</h3>
+            <div class="control-group">
+              <label>
+                <input type="checkbox" v-model="simulate" @change="toggleSimulation"> 
+                启动物理模拟
+              </label>
+            </div>
+            <div class="control-group">
+              <label>布局模式:</label>
+              <select v-model="layoutMode" @change="changeLayout">
+                <option value="force">力导向</option>
+                <option value="circle">圆形</option>
+                <option value="sphere">球形</option>
+                <option value="spiral">螺旋线</option>
+                <option value="grid">网格</option>
+              </select>
+            </div>
+            <div class="control-group">
+              <label>
+                <input type="checkbox" v-model="autoRotate" @change="toggleAutoRotate"> 
+                自动旋转
+              </label>
+            </div>
+            <div class="control-group">
+              <label>
+                <input type="checkbox" v-model="showLabels" @change="toggleLabels"> 
+                显示节点名称
+              </label>
+            </div>
+            <div class="control-group">
+              <button @click="resetLayout">重置布局</button>
+            </div>
+            <div class="control-group">
+              <button @click="resetCamera">重置视角</button>
+            </div>
+          </div>
+
+          <!-- 节点信息面板 -->
+          <div class="node-info-panel" v-if="selectedNodeInfo">
+            <h3>节点信息</h3>
+            <div class="node-details">
+              <p><strong>名称:</strong> {{ selectedNodeInfo.name }}</p>
+              <p><strong>类型:</strong> {{ selectedNodeInfo.type }}</p>
+              <p><strong>分类:</strong> {{ selectedNodeInfo.category }}</p>
+              <p><strong>连接数:</strong> {{ selectedNodeInfo.degree }}</p>
+            </div>
+            <button @click="clearSelection" class="close-btn">关闭</button>
+          </div>
         </div>
       </div>
 
       <div class="content-sidebar">
         <div class="sidebar-section">
-          <h3>节点统计</h3>
+          <h3>图谱统计</h3>
           <div class="stats-grid">
             <div class="stat-item">
-              <div class="stat-number">{{ graphData.nodes.length }}</div>
+              <div class="stat-number">{{ stats.nodeCount }}</div>
               <div class="stat-label">总节点数</div>
             </div>
             <div class="stat-item">
-              <div class="stat-number">{{ graphData.links.length }}</div>
+              <div class="stat-number">{{ stats.edgeCount }}</div>
               <div class="stat-label">总连线数</div>
             </div>
             <div class="stat-item">
-              <div class="stat-number">{{ nodeTypes.length }}</div>
-              <div class="stat-label">节点类型</div>
+              <div class="stat-number">{{ stats.totalDataPoints }}</div>
+              <div class="stat-label">数据点数</div>
             </div>
+            <div class="stat-item">
+              <div class="stat-number">{{ temperature.toFixed(1) }}</div>
+              <div class="stat-label">系统温度</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <h3>节点类型</h3>
+          <div class="node-types">
+            <div v-for="(color, type) in nodeTypeColors" :key="type" class="type-item">
+              <div class="type-color" :style="{ backgroundColor: color }"></div>
+              <span class="type-name">{{ getTypeDisplayName(type) }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="sidebar-section">
+          <h3>操作说明</h3>
+          <div class="instructions">
+            <p>• 鼠标拖拽：旋转视角</p>
+            <p>• 滚轮：缩放视图</p>
+            <p>• 点击节点：查看详情</p>
+            <p>• 右键：平移视图</p>
           </div>
         </div>
       </div>
@@ -36,144 +112,143 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
-import * as d3 from 'd3'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import NetworkRenderer3D from '@/components/3d-network/NetworkRenderer3D.js'
+import { nodeTypeColors } from '@/components/3d-network/data/sailisiSampleData.js'
 
-// 默认示例数据
-const defaultData = {
-  nodes: [
-    { id: '1', name: '车门链接总成', type: 'factory', group: 1 },
-    { id: '2', name: '线束总成', type: 'production', group: 1 },
-    { id: '3', name: 'ECU控制器', type: 'production', group: 1 },
-    { id: '4', name: '前门密封条', type: 'monitor', group: 1 },
-    { id: '5', name: '后顶盖外板组件', type: 'quality', group: 1 },
-    { id: '6', name: '短路', type: 'data', group: 2 },
-    { id: '7', name: '材料', type: 'ai', group: 3 },
-    { id: '8', name: '预测维护', type: 'maintenance', group: 4 },
-    { id: '9', name: '能源管理', type: 'energy', group: 4 },
-    { id: '10', name: '人员管理', type: 'personnel', group: 5 }
-  ],
-  links: [
-    { source: '1', target: '2', type: 'contains', weight: 1 },
-    { source: '1', target: '3', type: 'contains', weight: 1 },
-    { source: '2', target: '4', type: 'monitors', weight: 2 },
-    { source: '3', target: '4', type: 'monitors', weight: 2 },
-    { source: '4', target: '5', type: 'feeds', weight: 1 },
-    { source: '4', target: '6', type: 'generates', weight: 3 },
-    { source: '6', target: '7', type: 'analyzes', weight: 2 },
-    { source: '7', target: '8', type: 'enables', weight: 2 },
-    { source: '7', target: '9', type: 'optimizes', weight: 2 },
-    { source: '1', target: '10', type: 'manages', weight: 1 }
-  ]
-}
+// 渲染器实例
+const canvas = ref(null)
+let networkRenderer = null
 
-const graphData = ref(defaultData)
+// 响应式数据
+const simulate = ref(true)
+const layoutMode = ref('force')
+const autoRotate = ref(false)
+const showLabels = ref(true)
+const selectedNodeInfo = ref(null)
+const temperature = ref(100)
 
-// 计算节点类型数量
-const nodeTypes = computed(() => {
-  const types = new Set(graphData.value.nodes.map(node => node.type))
-  return Array.from(types)
+// 统计数据
+const stats = ref({
+  nodeCount: 0,
+  edgeCount: 0,
+  totalDataPoints: 0
 })
 
-// 节点类型颜色映射
-const nodeColors = {
-  factory: '#ff6b6b',
-  production: '#4ecdc4',
-  monitor: '#45b7d1',
-  quality: '#96ceb4',
-  data: '#feca57',
-  ai: '#ff9ff3',
-  maintenance: '#54a0ff',
-  energy: '#5f27cd',
-  personnel: '#00d2d3'
+// 节点类型显示名称映射 - 扩展版本
+const typeDisplayNames = {
+  factory: '工厂设备',
+  production: '生产系统',
+  monitor: '监控系统',
+  quality: '质量检测',
+  data: '数据处理',
+  ai: 'AI智能',
+  maintenance: '维护保养',
+  energy: '能源管理',
+  personnel: '人员管理',
+  sensor: '传感器',
+  schedule: '生产调度',
+  inventory: '库存管理',
+  supply: '供应链',
+  feedback: '用户反馈',
+  trace: '产品追溯',
+  safety: '安全保障'
+}
+
+// 获取类型显示名称
+const getTypeDisplayName = (type) => {
+  return typeDisplayNames[type] || type
+}
+
+// 控制函数
+const toggleSimulation = () => {
+  if (networkRenderer) {
+    networkRenderer.setSimulation(simulate.value)
+  }
+}
+
+const changeLayout = () => {
+  if (networkRenderer) {
+    networkRenderer.setLayoutMode(layoutMode.value)
+  }
+}
+
+const toggleAutoRotate = () => {
+  if (networkRenderer) {
+    networkRenderer.setAutoRotate(autoRotate.value)
+  }
+}
+
+const toggleLabels = () => {
+  if (networkRenderer) {
+    networkRenderer.toggleLabels(showLabels.value)
+  }
+}
+
+const resetLayout = () => {
+  if (networkRenderer) {
+    networkRenderer.resetLayout()
+    temperature.value = 100
+  }
+}
+
+const resetCamera = () => {
+  if (networkRenderer) {
+    networkRenderer.resetCamera()
+  }
+}
+
+const clearSelection = () => {
+  selectedNodeInfo.value = null
+}
+
+// 数据更新回调
+const onDataUpdate = (data) => {
+  if (data.nodeCount !== undefined) {
+    stats.value.nodeCount = data.nodeCount
+  }
+  if (data.edgeCount !== undefined) {
+    stats.value.edgeCount = data.edgeCount
+  }
+  if (data.totalDataPoints !== undefined) {
+    stats.value.totalDataPoints = data.totalDataPoints
+  }
+  if (data.temperature !== undefined) {
+    temperature.value = data.temperature
+  }
+}
+
+// 节点点击回调
+const onNodeClick = (nodeIndex, nodeInfo) => {
+  selectedNodeInfo.value = nodeInfo
+  console.log('节点点击:', nodeInfo)
 }
 
 onMounted(() => {
-  renderGraph()
+  if (canvas.value) {
+    try {
+      networkRenderer = new NetworkRenderer3D(canvas.value)
+      networkRenderer.init()
+      
+      // 设置回调函数
+      networkRenderer.onDataUpdate = onDataUpdate
+      networkRenderer.onNodeClick = onNodeClick
+      
+      // 加载赛力斯数据
+      networkRenderer.loadSailisiData()
+      
+      console.log(`[${new Date().toLocaleTimeString()}] 3D知识图谱初始化完成`)
+    } catch (error) {
+      console.error('初始化3D知识图谱失败:', error)
+    }
+  }
 })
 
-const renderGraph = () => {
-  const svg = d3.select('#graph-svg')
-  const width = svg.node().getBoundingClientRect().width
-  const height = svg.node().getBoundingClientRect().height
-  
-  // 清空SVG
-  svg.selectAll('*').remove()
-  
-  // 创建力导向图
-  const simulation = d3.forceSimulation(graphData.value.nodes)
-    .force('link', d3.forceLink(graphData.value.links).id(d => d.id).distance(100))
-    .force('charge', d3.forceManyBody().strength(-300))
-    .force('center', d3.forceCenter(width / 2, height / 2))
-    .force('collision', d3.forceCollide().radius(30))
-  
-  // 创建连线
-  const links = svg.append('g')
-    .selectAll('line')
-    .data(graphData.value.links)
-    .enter()
-    .append('line')
-    .attr('stroke', '#999')
-    .attr('stroke-width', 2)
-    .attr('stroke-opacity', 0.6)
-  
-  // 创建节点
-  const nodes = svg.append('g')
-    .selectAll('g')
-    .data(graphData.value.nodes)
-    .enter()
-    .append('g')
-    .call(d3.drag()
-      .on('start', dragstarted)
-      .on('drag', dragged)
-      .on('end', dragended))
-  
-  // 添加节点圆圈
-  nodes.append('circle')
-    .attr('r', 20)
-    .attr('fill', d => nodeColors[d.type] || '#ccc')
-    .attr('stroke', '#fff')
-    .attr('stroke-width', 2)
-  
-  // 添加节点标签
-  nodes.append('text')
-    .text(d => d.name)
-    .attr('text-anchor', 'middle')
-    .attr('dy', '1.5em')
-    .attr('font-size', '12px')
-    .attr('fill', '#000')
-    .attr('font-weight', 'bold')
-  
-  // 更新位置
-  simulation.on('tick', () => {
-    links
-      .attr('x1', d => d.source.x)
-      .attr('y1', d => d.source.y)
-      .attr('x2', d => d.target.x)
-      .attr('y2', d => d.target.y)
-    
-    nodes
-      .attr('transform', d => `translate(${d.x},${d.y})`)
-  })
-  
-  // 拖拽事件
-  function dragstarted(event, d) {
-    if (!event.active) simulation.alphaTarget(0.3).restart()
-    d.fx = d.x
-    d.fy = d.y
+onUnmounted(() => {
+  if (networkRenderer) {
+    networkRenderer.dispose()
   }
-  
-  function dragged(event, d) {
-    d.fx = event.x
-    d.fy = event.y
-  }
-  
-  function dragended(event, d) {
-    if (!event.active) simulation.alphaTarget(0)
-    d.fx = null
-    d.fy = null
-  }
-}
+})
 </script>
 
 <style scoped>
@@ -185,23 +260,24 @@ const renderGraph = () => {
 }
 
 .page-header {
-  padding: 24px;
-  background: #fff;
-  border-bottom: 1px solid #f0f0f0;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
   text-align: center;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
 .page-header h2 {
   margin: 0 0 8px 0;
-  color: #1d2129;
-  font-size: 24px;
-  font-weight: 600;
+  font-size: 28px;
+  font-weight: 700;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
 .page-header p {
   margin: 0;
-  color: #86909c;
-  font-size: 14px;
+  font-size: 16px;
+  opacity: 0.9;
 }
 
 .page-content {
@@ -214,70 +290,270 @@ const renderGraph = () => {
 
 .content-main {
   flex: 1;
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  background: #000;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
   overflow: hidden;
+  position: relative;
 }
 
 .graph-container {
   height: 100%;
   width: 100%;
+  position: relative;
 }
 
-#graph-svg {
+#knowledge-graph-canvas {
   width: 100%;
   height: 100%;
+  display: block;
+  border-radius: 12px;
+}
+
+/* 控制面板 */
+.controls-panel {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(10px);
+  padding: 20px;
+  border-radius: 12px;
+  color: white;
+  z-index: 1000;
+  min-width: 250px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+.controls-panel h3 {
+  margin: 0 0 16px 0;
+  color: #4ecdc4;
+  font-size: 16px;
+  font-weight: 600;
+  border-bottom: 1px solid rgba(78, 205, 196, 0.3);
+  padding-bottom: 8px;
+}
+
+.control-group {
+  margin-bottom: 16px;
+}
+
+.control-group label {
+  display: block;
+  margin-bottom: 8px;
+  color: #e0e0e0;
+  font-size: 14px;
+}
+
+.control-group input[type="checkbox"] {
+  margin-right: 8px;
+  transform: scale(1.1);
+}
+
+.control-group select {
+  width: 100%;
+  padding: 8px 12px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  color: white;
+  font-size: 14px;
+}
+
+.control-group select option {
+  background: #2a2a2a;
+  color: white;
+}
+
+.control-group button {
+  width: 100%;
+  padding: 10px;
+  background: linear-gradient(135deg, #4ecdc4, #44a08d);
+  border: none;
+  border-radius: 6px;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.control-group button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(78, 205, 196, 0.4);
+}
+
+/* 节点信息面板 */
+.node-info-panel {
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(10px);
+  padding: 20px;
+  border-radius: 12px;
+  color: white;
+  z-index: 1000;
+  min-width: 280px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+}
+
+.node-info-panel h3 {
+  margin: 0 0 16px 0;
+  color: #ff9ff3;
+  font-size: 16px;
+  font-weight: 600;
+  border-bottom: 1px solid rgba(255, 159, 243, 0.3);
+  padding-bottom: 8px;
+}
+
+.node-details p {
+  margin: 0 0 8px 0;
+  font-size: 14px;
+  color: #e0e0e0;
+}
+
+.node-details strong {
+  color: #4ecdc4;
+}
+
+.close-btn {
+  width: 100%;
+  padding: 8px;
+  background: rgba(255, 107, 107, 0.8);
+  border: none;
+  border-radius: 6px;
+  color: white;
+  font-size: 12px;
+  cursor: pointer;
+  margin-top: 12px;
+  transition: all 0.3s ease;
+}
+
+.close-btn:hover {
+  background: rgba(255, 107, 107, 1);
 }
 
 .content-sidebar {
-  width: 300px;
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
-  padding: 20px;
+  width: 320px;
+  background: white;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+  padding: 24px;
   overflow-y: auto;
 }
 
 .sidebar-section {
-  margin-bottom: 24px;
+  margin-bottom: 32px;
 }
 
 .sidebar-section h3 {
-  margin: 0 0 16px 0;
-  font-size: 16px;
-  color: #1d2129;
-  border-bottom: 1px solid #f0f0f0;
-  padding-bottom: 8px;
+  margin: 0 0 20px 0;
+  font-size: 18px;
+  color: #2d3748;
+  border-bottom: 2px solid #e2e8f0;
+  padding-bottom: 10px;
+  font-weight: 700;
 }
 
 .stats-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 16px;
 }
 
 .stat-item {
   text-align: center;
-  padding: 16px;
-  background: #f8f9fa;
-  border-radius: 6px;
-  border: 1px solid #e5e6eb;
+  padding: 20px;
+  background: linear-gradient(135deg, #f7fafc, #edf2f7);
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  transition: all 0.3s ease;
+}
+
+.stat-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
 }
 
 .stat-number {
-  font-size: 24px;
-  font-weight: 600;
-  color: #165dff;
+  font-size: 28px;
+  font-weight: 700;
+  color: #4299e1;
   margin-bottom: 4px;
+  text-shadow: 0 2px 4px rgba(66, 153, 225, 0.1);
 }
 
 .stat-label {
-  font-size: 12px;
-  color: #86909c;
+  font-size: 13px;
+  color: #718096;
+  font-weight: 500;
+}
+
+/* 节点类型 */
+.node-types {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.type-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: #f8f9fa;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+.type-item:hover {
+  background: #e9ecef;
+  transform: translateX(4px);
+}
+
+.type-color {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.8);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.type-name {
+  font-size: 14px;
+  color: #495057;
+  font-weight: 500;
+}
+
+/* 操作说明 */
+.instructions {
+  background: #f8f9fa;
+  padding: 16px;
+  border-radius: 8px;
+  border-left: 4px solid #4ecdc4;
+}
+
+.instructions p {
+  margin: 0 0 8px 0;
+  font-size: 13px;
+  color: #6c757d;
+  line-height: 1.5;
+}
+
+.instructions p:last-child {
+  margin-bottom: 0;
 }
 
 /* 响应式设计 */
+@media (max-width: 1400px) {
+  .content-sidebar {
+    width: 280px;
+  }
+}
+
 @media (max-width: 1200px) {
   .page-content {
     flex-direction: column;
@@ -286,6 +562,41 @@ const renderGraph = () => {
   .content-sidebar {
     width: 100%;
     order: -1;
+    max-height: 300px;
+  }
+  
+  .controls-panel {
+    position: relative;
+    top: auto;
+    right: auto;
+    margin-bottom: 16px;
+  }
+  
+  .node-info-panel {
+    position: relative;
+    bottom: auto;
+    left: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-content {
+    padding: 8px;
+    gap: 8px;
+  }
+  
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .controls-panel {
+    min-width: auto;
+    width: 100%;
+  }
+  
+  .node-info-panel {
+    min-width: auto;
+    width: 100%;
   }
 }
 </style>
