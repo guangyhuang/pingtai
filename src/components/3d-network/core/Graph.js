@@ -228,6 +228,160 @@ export class Graph {
   }
 
   /**
+   * 动态生成节点类型的颜色映射
+   * @param {Array} nodes - 节点数组
+   * @returns {Object} 类型到颜色的映射对象
+   */
+  generateTypeColorMapping(nodes) {
+    // 收集所有唯一的节点类型
+    const uniqueTypes = new Set()
+    nodes.forEach(node => {
+      if (node.type) {
+        uniqueTypes.add(node.type)
+      }
+    })
+    
+    const types = Array.from(uniqueTypes).sort() // 排序确保一致性
+    const typeColorMap = {}
+    
+    // 预定义的美观颜色调色板
+    const colorPalette = [
+      '#FF6B6B', // 红色系
+      '#4ECDC4', // 青绿色
+      '#45B7D1', // 蓝色
+      '#96CEB4', // 绿色
+      '#FECA57', // 黄色
+      '#FF9FF3', // 粉色
+      '#54A0FF', // 亮蓝色
+      '#5F27CD', // 紫色
+      '#00D2D3', // 青色
+      '#FF9F43', // 橙色
+      '#10AC84', // 深绿色
+      '#EE5A6F', // 玫瑰色
+      '#C44569', // 深粉色
+      '#F8B500', // 金黄色
+      '#6C5CE7', // 淡紫色
+      '#A3CB38', // 草绿色
+      '#12CBC4', // 薄荷绿
+      '#FDA7DF', // 淡粉色
+      '#ED4C67', // 红粉色
+      '#F79F1F'  // 深橙色
+    ]
+    
+    // 为每个类型分配颜色
+    types.forEach((type, index) => {
+      if (index < colorPalette.length) {
+        typeColorMap[type] = colorPalette[index]
+      } else {
+        // 如果类型数量超过调色板，使用HSL生成更多颜色
+        const hue = (index * 137.508) % 360 // 使用黄金角度分布
+        const saturation = 65 + (index % 3) * 15 // 65-95% 饱和度
+        const lightness = 50 + (index % 4) * 10  // 50-80% 亮度
+        typeColorMap[type] = `hsl(${hue}, ${saturation}%, ${lightness}%)`
+      }
+    })
+    
+    console.log(`[Graph.generateTypeColorMapping] 发现 ${types.length} 种节点类型:`, types)
+    
+    return typeColorMap
+  }
+
+  /**
+   * 设置图数据（标准接口格式）
+   * @param {Object} graphData - 符合接口规范的图数据
+   */
+  setData(graphData) {
+    // 清空现有数据
+    this.nodes = {}
+    this.edges = {}
+    this.nodesCount = 0
+    this.edgesCount = 0
+    
+    console.log('[Graph.setData] 开始设置图数据:', graphData)
+    
+    if (!graphData || (!graphData.nodes && !graphData.edges && !graphData.links)) {
+      console.error('[Graph.setData] 无效的图数据格式')
+      return
+    }
+    
+    // 第一步：分析所有节点类型并生成颜色映射
+    const typeColorMap = this.generateTypeColorMapping(graphData.nodes || [])
+    console.log('[Graph.setData] 节点类型颜色映射:', typeColorMap)
+    
+    // 添加节点
+    if (graphData.nodes && Array.isArray(graphData.nodes)) {
+      graphData.nodes.forEach(nodeData => {
+        // 使用节点的name作为键值，而不是id
+        const nodeKey = nodeData.name || nodeData.id
+        
+        // 根据类型分配颜色
+        const nodeType = nodeData.type || 'default'
+        const nodeColor = nodeData.color || typeColorMap[nodeType] || '#888888'
+        
+        const node = this.addNode(nodeKey, {
+          id: nodeData.id,  // 保存原始ID
+          name: nodeData.name,
+          type: nodeData.type,
+          label: nodeData.label || nodeData.name,
+          category: nodeData.category || nodeData.type,
+          group: nodeData.group || 1,
+          size: nodeData.size || 10,
+          color: nodeColor,  // 使用分配的颜色
+          position: nodeData.position,
+          properties: nodeData.properties || {},
+          ...nodeData // 保留其他字段
+        })
+        
+        if (node) {
+          console.log(`[Graph.setData] 添加节点: ${nodeKey} (ID: ${nodeData.id}, 类型: ${nodeData.type}, 颜色: ${nodeColor})`)
+        }
+      })
+    }
+    
+    // 添加边（兼容 edges 和 links 字段）
+    const edgesData = graphData.edges || graphData.links || []
+    if (Array.isArray(edgesData) && edgesData.length > 0) {
+      // 创建ID到名称的映射表
+      const idToNameMap = {}
+      if (graphData.nodes) {
+        graphData.nodes.forEach(nodeData => {
+          idToNameMap[nodeData.id] = nodeData.name || nodeData.id
+        })
+      }
+      
+      edgesData.forEach(edgeData => {
+        // 将节点ID转换为节点名称
+        const sourceName = idToNameMap[edgeData.source] || edgeData.source
+        const targetName = idToNameMap[edgeData.target] || edgeData.target
+        
+        const edge = this.addEdge(sourceName, targetName, {
+          id: edgeData.id,
+          type: edgeData.type,
+          label: edgeData.label || edgeData.type,
+          weight: edgeData.weight || 1.0,
+          color: edgeData.color,
+          width: edgeData.width || 1,
+          directed: edgeData.directed !== false,
+          properties: edgeData.properties || {},
+          ...edgeData // 保留其他字段
+        })
+        
+        if (edge) {
+          console.log(`[Graph.setData] 添加边: ${sourceName} -> ${targetName} (${edgeData.type})`)
+        }
+      })
+    }
+    
+    // 记录元数据信息
+    if (graphData.metadata) {
+      console.log(`[Graph.setData] 图谱信息: ${graphData.metadata.name} v${graphData.metadata.version}`)
+      console.log(`[Graph.setData] 描述: ${graphData.metadata.description}`)
+    }
+    
+    console.log(`[Graph.setData] 图数据设置完成: ${this.nodesCount} 个节点, ${this.edgesCount} 条边`)
+  }
+
+  /**
    * 获取统计信息
    */
   getStats() {

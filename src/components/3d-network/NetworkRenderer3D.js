@@ -6,7 +6,8 @@ import { Simulator } from './core/Simulator.js'
 import { ShaderLoader } from './core/ShaderLoader.js'
 import { GeometryGenerator } from './core/GeometryGenerator.js'
 import { GPUPicking } from './core/GPUPicking.js'
-import { sailisiGraphData, nodeTypeColors, edgeTypeStyles } from './data/sailisiSampleData.js'
+import { loadGraphDataFromJSON, getDefaultGraphData, validateGraphData, getGraphStatistics } from './data/dataLoader.js'
+import { nodeTypeColors, edgeTypeStyles } from './data/sailisiSampleData.js'
 
 /**
  * 3D网络渲染器 - 专为赛力斯知识图谱设计
@@ -25,6 +26,12 @@ export default class NetworkRenderer3D {
     this.simulator = null
     this.gpuPicking = null
     this.shaderLoader = null
+    
+    // 数据加载相关
+    this.graphData = null
+    this.dataLoaded = false
+    this.dataLoading = false
+    this.jsonDataPath = './src/components/3d-network/data/exported_graph_data.json'
     
     // 几何体和材质
     this.nodeGeometry = null
@@ -48,6 +55,13 @@ export default class NetworkRenderer3D {
     // 标签相关
     this.nodeLabels = []
     this.labelObjects = []
+    
+    // 中心文字相关
+    this.centerText = null
+    this.centerTextMesh = null
+    this.centerTextMaterial = null
+    this.centerTextStartOpacity = 0
+    this.centerTextTargetOpacity = 0
     
     // 动画相关
     this.isAnimatingLayout = false
@@ -78,39 +92,211 @@ export default class NetworkRenderer3D {
   }
 
   /**
+   * 加载图数据
+   * @param {string} jsonPath - JSON文件路径，可选
+   */
+  async loadGraphData(jsonPath = null) {
+    if (this.dataLoading) {
+      console.warn('数据正在加载中，请稍候...')
+      return false
+    }
+    
+    this.dataLoading = true
+    this.dataLoaded = false
+    
+    try {
+      const dataPath = jsonPath || this.jsonDataPath
+      console.log(`🔄 开始加载图数据: ${dataPath}`)
+      
+      // 加载并验证JSON数据（新接口已内置验证）
+      this.graphData = await loadGraphDataFromJSON(dataPath)
+      
+      // 更新图对象（使用标准接口）
+      this.graph.setData(this.graphData)
+      
+      this.dataLoaded = true
+      console.log('✅ 图数据加载完成')
+      
+      return true
+    } catch (error) {
+      console.error('❌ 加载图数据失败:', error)
+      
+      // 使用默认数据作为fallback
+      console.log('🔄 使用默认数据作为fallback')
+      this.graphData = getDefaultGraphData()
+      this.graph.setData(this.graphData)
+      this.dataLoaded = true
+      
+      return false
+    } finally {
+      this.dataLoading = false
+    }
+  }
+
+  /**
    * 初始化渲染器
    */
-  init() {
+  async init() {
+    // 先加载数据
+    await this.loadGraphData()
+    
     this.initRenderer()
     this.initScene()
     this.initCamera()
     this.initControls()
     this.initShaders()
+    this.createCenterText()
+    
+    // 数据加载完成后处理图数据
+    if (this.dataLoaded) {
+      this.processGraphData()
+      this.createGeometry()
+      this.initSimulator()
+      
+      // 启用物理模拟以显示正确的初始连接
+      this.setSimulation(true)
+      
+      // 标记数据已加载
+      this.isDataLoaded = true
+      
+      console.log(`[${new Date().toLocaleTimeString()}] 图数据初始化完成，节点数:`, this.graph.nodesCount, '边数:', this.graph.edgesCount)
+    }
     
     // 开始动画循环
     this.animate()
   }
 
   /**
+   * 检测WebGL支持
+   */
+  checkWebGLSupport() {
+    try {
+      const canvas = document.createElement('canvas')
+      const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl')
+      if (!gl) {
+        return { supported: false, reason: 'WebGL不被浏览器支持' }
+      }
+      
+      // 检查WebGL扩展
+      const debugInfo = gl.getExtension('WEBGL_debug_renderer_info')
+      if (debugInfo) {
+        const renderer = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL)
+        console.log('WebGL渲染器:', renderer)
+        
+        // 检查是否是软件渲染
+        if (renderer && renderer.toLowerCase().includes('software')) {
+          return { 
+            supported: true, 
+            warning: '检测到软件渲染，性能可能受限',
+            renderer 
+          }
+        }
+      }
+      
+      return { supported: true, renderer: debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : 'Unknown' }
+    } catch (error) {
+      return { supported: false, reason: `WebGL检测失败: ${error.message}` }
+    }
+  }
+
+  /**
    * 初始化WebGL渲染器
    */
   initRenderer() {
-    this.renderer = new THREE.WebGLRenderer({
-      canvas: this.canvas,
-      antialias: true,
-      alpha: true
-    })
+    // 首先检测WebGL支持
+    const webglCheck = this.checkWebGLSupport()
+    if (!webglCheck.supported) {
+      throw new Error(`WebGL不支持: ${webglCheck.reason}`)
+    }
     
-    const rect = this.canvas.getBoundingClientRect()
-    this.renderer.setSize(rect.width, rect.height)
+    if (webglCheck.warning) {
+      console.warn(webglCheck.warning)
+    }
     
-    // 移除CSS2D渲染器，使用Sprite纹理方案
-    this.renderer.setPixelRatio(window.devicePixelRatio)
-    this.renderer.setClearColor(0x0a0a0a, 1)
+    try {
+      // 尝试创建WebGL渲染器，使用更保守的设置
+      this.renderer = new THREE.WebGLRenderer({
+        canvas: this.canvas,
+        antialias: false, // 禁用抗锯齿以减少GPU负载
+        alpha: true,
+        powerPreference: "high-performance", // 优先使用独立显卡
+        failIfMajorPerformanceCaveat: false, // 允许在性能较差的情况下继续
+        preserveDrawingBuffer: false, // 不保留绘图缓冲区以节省内存
+        premultipliedAlpha: false,
+        depth: true,
+        stencil: false,
+        logarithmicDepthBuffer: false
+      })
+      
+      const rect = this.canvas.getBoundingClientRect()
+      this.renderer.setSize(rect.width, rect.height)
+      
+      // 使用较低的像素比以减少GPU负载
+      const pixelRatio = Math.min(window.devicePixelRatio, 2)
+      this.renderer.setPixelRatio(pixelRatio)
+      this.renderer.setClearColor(0x0a0a0a, 1)
+      
+      // 启用深度测试
+      this.renderer.depthTest = true
+      this.renderer.depthWrite = true
+      
+      // 添加上下文丢失监听器
+      this.canvas.addEventListener('webglcontextlost', this.handleContextLost.bind(this), false)
+      this.canvas.addEventListener('webglcontextrestored', this.handleContextRestored.bind(this), false)
+      
+      console.log('WebGL渲染器初始化成功，使用渲染器:', webglCheck.renderer)
+      
+    } catch (error) {
+      console.error('WebGL渲染器创建失败:', error)
+      throw new Error(`WebGL渲染器创建失败: ${error.message}`)
+    }
+  }
+
+  /**
+   * 处理WebGL上下文丢失
+   */
+  handleContextLost(event) {
+    console.warn('WebGL上下文丢失')
+    event.preventDefault()
     
-    // 启用深度测试
-    this.renderer.depthTest = true
-    this.renderer.depthWrite = true
+    // 停止动画循环
+    if (this.animationId) {
+      cancelAnimationFrame(this.animationId)
+      this.animationId = null
+    }
+    
+    // 通知用户
+    if (this.onError) {
+      this.onError('WebGL上下文丢失，请刷新页面重试')
+    }
+  }
+
+  /**
+   * 处理WebGL上下文恢复
+   */
+  handleContextRestored(event) {
+    console.log('WebGL上下文已恢复')
+    
+    try {
+      // 重新初始化场景
+      this.initScene()
+      this.initCamera()
+      this.initLights()
+      
+      // 重新加载数据
+      if (this.isDataLoaded) {
+        this.loadGraphData(this.currentGraphData)
+      }
+      
+      // 重启动画循环
+      this.animate()
+      
+    } catch (error) {
+      console.error('WebGL上下文恢复失败:', error)
+      if (this.onError) {
+        this.onError('WebGL上下文恢复失败，请刷新页面')
+      }
+    }
   }
 
   /**
@@ -132,6 +318,50 @@ export default class NetworkRenderer3D {
     const pointLight = new THREE.PointLight(0x4ecdc4, 0.5, 2000)
     pointLight.position.set(0, 500, 0)
     this.scene.add(pointLight)
+  }
+
+  /**
+   * 创建中心文字
+   */
+  createCenterText() {
+    // 创建文字几何体
+    const canvas = document.createElement('canvas')
+    const context = canvas.getContext('2d')
+    canvas.width = 20480
+    canvas.height = 5120
+    
+    // 设置文字样式 - 只保留白色文字，不要背景
+    context.fillStyle = '#ffffff'
+    context.font = 'bold 1600px Arial, sans-serif'
+    context.textAlign = 'center'
+    context.textBaseline = 'middle'
+    
+    // 绘制文字
+    context.fillText('赛力斯智能问答知识图谱', canvas.width / 2, canvas.height / 2)
+    
+    // 创建纹理
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.needsUpdate = true
+    
+    // 创建材质 - 启用双面渲染
+    this.centerTextMaterial = new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      alphaTest: 0.1,
+      side: THREE.DoubleSide,  // 启用双面渲染
+      opacity: 0  // 初始透明度为0
+    })
+    
+    // 创建几何体 - 扩大20倍
+    const geometry = new THREE.PlaneGeometry(480*1.5, 120*1.5)
+    
+    // 创建网格
+    this.centerTextMesh = new THREE.Mesh(geometry, this.centerTextMaterial)
+    this.centerTextMesh.position.set(0, 0, 0.1) // 稍微向前一点，避免z-fighting
+    this.centerTextMesh.visible = true // 始终可见，通过透明度控制显示
+    
+    // 添加到场景
+    this.scene.add(this.centerTextMesh)
   }
 
   /**
@@ -194,55 +424,6 @@ export default class NetworkRenderer3D {
     console.log(`[${new Date().toLocaleTimeString()}] 着色器加载完成`)
   }
 
-  /**
-   * 加载赛力斯数据
-   */
-  loadSailisiData(customData = null) {
-    // 防止重复加载
-    if (this.isDataLoaded) {
-      console.log('数据已加载，跳过重复加载')
-      return
-    }
-    
-    try {
-      const data = customData || sailisiGraphData
-      
-      // 设置图的配置
-      this.graph.settings = data.settings || {
-        epoch: 'time',
-        source: 'source',
-        target: 'target'
-      }
-      
-      // 处理边数据，自动创建节点
-      Object.values(data.edges).forEach(edgeGroup => {
-        edgeGroup.data.forEach(dataPoint => {
-          this.graph.addEdge(dataPoint.source, dataPoint.target, dataPoint)
-        })
-      })
-      
-      // 如果有独立的节点数据，也添加它们
-      if (data.nodes) {
-        Object.entries(data.nodes).forEach(([nodeId, nodeData]) => {
-          this.graph.addNode(nodeId, nodeData)
-        })
-      }
-      
-      this.processGraphData()
-      this.createGeometry()
-      this.initSimulator()
-      
-      // 启用物理模拟以显示正确的初始连接
-      this.setSimulation(true)
-      
-      // 标记数据已加载
-      this.isDataLoaded = true
-      
-      console.log(`[${new Date().toLocaleTimeString()}] 赛力斯数据加载完成，节点数:`, this.graph.nodesCount, '边数:', this.graph.edgesCount)
-    } catch (error) {
-      console.error('加载赛力斯数据失败:', error)
-    }
-  }
 
   /**
    * 处理图数据
@@ -270,12 +451,15 @@ export default class NetworkRenderer3D {
     this.nodeGeometry = nodeGeometry
     this.edgeGeometry = edgeGeometry
     
-    // 应用节点类型颜色
-    this.applyNodeTypeColors()
+    console.log('[createGeometry] 几何体创建完成')
     
     // 创建材质和网格
     this.createMaterials()
     this.createMeshes()
+    
+    // 确保颜色正确应用
+    this.applyNodeTypeColors()
+    console.log('[createGeometry] 节点颜色已应用')
   }
 
   /**
@@ -288,9 +472,21 @@ export default class NetworkRenderer3D {
     const nodes = Object.values(this.graph.nodes).sort((a, b) => a.id - b.id)
     
     nodes.forEach((node, index) => {
-      const nodeData = sailisiGraphData.nodes[node.name]
-      const nodeType = nodeData?.type || 'default'
-      const color = nodeTypeColors[nodeType] || '#ffffff'
+      // 优先使用节点的 color 属性，如果没有则使用类型颜色
+      let color = node?.data?.[0]?.color || node?.color
+      
+      if (!color) {
+        // 如果节点没有颜色属性，使用类型颜色作为备用
+        const nodeType = node?.data?.[0]?.type || node?.type || 'default'
+        color = nodeTypeColors[nodeType] || '#ffffff'
+      }
+      
+      // 确保 color 是字符串类型
+      if (typeof color !== 'string') {
+        console.warn('[applyNodeTypeColors] 节点颜色不是字符串类型:', color, '节点:', node)
+        const nodeType = node?.data?.[0]?.type || node?.type || 'default'
+        color = nodeTypeColors[nodeType] || '#ffffff'
+      }
       
       // 将十六进制颜色转换为RGB
       const hex = color.replace('#', '')
@@ -420,30 +616,36 @@ export default class NetworkRenderer3D {
       let fontSize = 224
       let opacity = 1.0
       let scale = 20
+      let fontWeight = 'normal'
       
       if (this.isHighlightMode) {
         if (this.highlightedNodes.has(index)) {
           // 高亮节点：增强显示
           opacity = 1.0
-          scale = 25 // 稍微放大
-          // 保持原始颜色
+          scale = 28 // 明显放大
+          fontWeight = 'bold' // 加粗字体
+          // 使用更鲜艳的颜色
+          const color = new THREE.Color(nodeColor)
+          color.multiplyScalar(1.3) // 增强颜色
+          textColor = '#' + color.getHexString()
         } else {
-          // 非高亮节点：变暗变小
-          opacity = 0.3
-          scale = 15 // 缩小
-          textColor = '#666666' // 变成灰色
+          // 非高亮节点：明显变暗变小
+          opacity = 0.2
+          scale = 12 // 明显缩小
+          textColor = '#888888' // 更深的灰色
         }
         
         // 特别处理选中节点
         if (this.selectedNode !== null && index === this.selectedNode) {
           opacity = 1.0
-          scale = 30 // 最大
-          textColor = '#ffff00' // 黄色突出
+          scale = 35 // 最大
+          textColor = '#FFD700' // 金色突出
+          fontWeight = 'bold'
         }
       }
       
       // 创建文字纹理
-      const textData = this.createTextTexture(node.name, textColor, fontSize)
+      const textData = this.createTextTexture(node.name, textColor, fontSize, fontWeight)
       
       // 创建材质
       const material = new THREE.SpriteMaterial({ 
@@ -512,20 +714,36 @@ export default class NetworkRenderer3D {
    * 获取节点颜色
    */
   getNodeColor(node) {
-    const nodeData = sailisiGraphData.nodes[node.name]
-    const nodeType = nodeData?.type || 'default'
-    return nodeTypeColors[nodeType] || '#ffffff'
+    const nodeData = this.graph.nodes[node.name]
+    
+    // 优先使用节点的 color 属性，如果没有则使用类型颜色
+    let color = nodeData?.data?.[0]?.color || nodeData?.color
+    
+    if (!color) {
+      // 如果节点没有颜色属性，使用类型颜色作为备用
+      const nodeType = nodeData?.data?.[0]?.type || nodeData?.type || 'default'
+      color = nodeTypeColors[nodeType] || '#ffffff'
+    }
+    
+    // 确保 color 是字符串类型
+    if (typeof color !== 'string') {
+      console.warn('[getNodeColor] 节点颜色不是字符串类型:', color, '节点:', nodeData)
+      const nodeType = nodeData?.data?.[0]?.type || nodeData?.type || 'default'
+      color = nodeTypeColors[nodeType] || '#ffffff'
+    }
+    
+    return color
   }
 
   /**
    * 创建文字纹理
    */
-  createTextTexture(text, color = '#ffffff', fontSize = 32) {
+  createTextTexture(text, color = '#ffffff', fontSize = 32, fontWeight = 'normal') {
     const canvas = document.createElement('canvas')
     const context = canvas.getContext('2d')
     
-    // 设置字体
-    context.font = `${fontSize}px Arial, sans-serif`
+    // 设置字体（包含字体粗细）
+    context.font = `${fontWeight} ${fontSize}px Arial, sans-serif`
     
     // 计算文字尺寸
     const metrics = context.measureText(text)
@@ -533,12 +751,12 @@ export default class NetworkRenderer3D {
     const textHeight = fontSize
     
     // 设置画布尺寸（添加padding）
-    const padding = 8
+    const padding = 12
     canvas.width = textWidth + padding * 2
     canvas.height = textHeight + padding * 2
     
     // 重新设置字体（因为改变canvas大小会重置context）
-    context.font = `${fontSize}px Arial, sans-serif`
+    context.font = `${fontWeight} ${fontSize}px Arial, sans-serif`
     context.textAlign = 'center'
     context.textBaseline = 'middle'
     
@@ -702,9 +920,20 @@ export default class NetworkRenderer3D {
       geometryGenerator.updateEdgePositions(this.edgeGeometry, positionAttribute.array)
     }
     
+    // 更新文字透明度动画
+    if (this.centerTextMaterial) {
+      const currentOpacity = this.centerTextStartOpacity + (this.centerTextTargetOpacity - this.centerTextStartOpacity) * easedProgress
+      this.centerTextMaterial.opacity = currentOpacity
+    }
+    
     if (progress >= 1) {
       this.isAnimatingLayout = false
       console.log('布局动画完成')
+      
+      // 确保中心文字透明度在动画完成后正确设置
+      if (this.centerTextMaterial) {
+        this.centerTextMaterial.opacity = this.centerTextTargetOpacity
+      }
       
       if (this.layoutMode === 'force') {
         this.temperature = 100
@@ -762,6 +991,13 @@ export default class NetworkRenderer3D {
    */
   setLayoutMode(mode) {
     this.layoutMode = mode
+    
+    // 设置文字透明度动画目标值
+    if (this.centerTextMaterial) {
+      this.centerTextStartOpacity = this.centerTextMaterial.opacity
+      this.centerTextTargetOpacity = (mode === 'circle') ? 1.0 : 0.0
+    }
+    
     this.animateToLayout(mode)
   }
 
@@ -1290,7 +1526,7 @@ export default class NetworkRenderer3D {
     const node = nodes[nodeIndex]
     if (!node) return null
     
-    const nodeData = sailisiGraphData.nodes[node.name]
+    const nodeData = this.graph.nodes[node.name]
     return {
       id: node.id,
       name: node.name,
@@ -1299,6 +1535,77 @@ export default class NetworkRenderer3D {
       degree: node.getDegree(),
       data: node.data
     }
+  }
+
+  /**
+   * 根据类型高亮节点
+   * @param {Array} types - 要高亮的节点类型数组
+   */
+  highlightNodesByType(types) {
+    if (!this.nodeGeometry || !types || types.length === 0) return
+    
+    // 设置高亮模式和高亮节点
+    this.isHighlightMode = true
+    this.highlightedNodes.clear()
+    
+    const colorAttribute = this.nodeGeometry.attributes.color
+    const nodes = Object.values(this.graph.nodes).sort((a, b) => a.id - b.id)
+    
+    nodes.forEach((node, index) => {
+      const nodeType = node?.data?.[0]?.type || node?.type || 'default'
+      const shouldHighlight = types.includes(nodeType)
+      
+      if (shouldHighlight) {
+        this.highlightedNodes.add(index)
+      }
+      
+      // 获取节点原始颜色
+      const originalColor = this.getNodeColor(node)
+      const color = new THREE.Color(originalColor)
+      
+      if (shouldHighlight) {
+        // 高亮：增加亮度和饱和度
+        color.multiplyScalar(1.5)
+      } else {
+        // 暗化：降低亮度
+        color.multiplyScalar(0.3)
+      }
+      
+      colorAttribute.array[index * 3] = color.r
+      colorAttribute.array[index * 3 + 1] = color.g
+      colorAttribute.array[index * 3 + 2] = color.b
+    })
+    
+    colorAttribute.needsUpdate = true
+    
+    // 同时调整边的透明度
+    if (this.edgeMaterial) {
+      this.edgeMaterial.opacity = 0.2
+    }
+    
+    // 重新创建标签以反映高亮状态
+    this.createNodeLabels()
+  }
+  
+  /**
+   * 清除所有高亮效果
+   */
+  clearHighlights() {
+    // 清除高亮状态
+    this.isHighlightMode = false
+    this.highlightedNodes.clear()
+    this.selectedNode = null
+    
+    // 恢复节点原始颜色
+    this.applyNodeTypeColors()
+    
+    // 恢复边的正常透明度
+    if (this.edgeMaterial) {
+      this.edgeMaterial.opacity = 0.4
+    }
+    
+    // 重新创建标签以恢复正常状态
+    this.createNodeLabels()
   }
 
   /**

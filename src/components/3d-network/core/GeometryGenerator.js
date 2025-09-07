@@ -1,5 +1,5 @@
 import * as THREE from 'three'
-import { sailisiGraphData, nodeTypeColors } from '../data/sailisiSampleData.js'
+import { nodeTypeColors } from '../data/sailisiSampleData.js'
 
 /**
  * 几何体生成器 - 负责生成节点和边的几何体
@@ -13,9 +13,21 @@ export class GeometryGenerator {
    * 获取节点颜色（RGB数值）
    */
   getNodeColorRGB(node) {
-    const nodeData = sailisiGraphData.nodes[node.name]
-    const nodeType = nodeData?.type || 'default'
-    const colorHex = nodeTypeColors[nodeType] || '#ffffff'
+    // 优先使用节点的 color 属性，如果没有则使用类型颜色
+    let colorHex = node?.data?.[0]?.color || node?.color
+    
+    if (!colorHex) {
+      // 如果节点没有颜色属性，使用类型颜色作为备用
+      const nodeType = node?.data?.[0]?.type || node?.type || 'default'
+      colorHex = nodeTypeColors[nodeType] || '#ffffff'
+    }
+    
+    // 确保 colorHex 是字符串类型
+    if (typeof colorHex !== 'string') {
+      console.warn('[getNodeColorRGB] 节点颜色不是字符串类型:', colorHex, '节点:', node)
+      const nodeType = node?.data?.[0]?.type || node?.type || 'default'
+      colorHex = nodeTypeColors[nodeType] || '#ffffff'
+    }
     
     // 将十六进制颜色转换为RGB
     const color = new THREE.Color(colorHex)
@@ -59,15 +71,14 @@ export class GeometryGenerator {
       positions[index * 3 + 1] = (Math.random() - 0.5) * 1000
       positions[index * 3 + 2] = (Math.random() - 0.5) * 1000
 
-      // 根据度数设置颜色强度
-      const degree = node.getDegree()
-      const intensity = Math.min(1, degree / 10) // 归一化度数
-      
-      colors[index * 3] = 0.5 + intensity * 0.5     // R
-      colors[index * 3 + 1] = 0.3 + intensity * 0.7 // G  
-      colors[index * 3 + 2] = 0.8 + intensity * 0.2 // B
+      // 使用节点类型颜色
+      const nodeColor = this.getNodeColorRGB(node)
+      colors[index * 3] = nodeColor.r
+      colors[index * 3 + 1] = nodeColor.g
+      colors[index * 3 + 2] = nodeColor.b
 
       // 根据度数设置大小
+      const degree = node.getDegree()
       sizes[index] = Math.max(5, Math.min(20, degree * 2))*2
       
       // 节点ID
@@ -91,7 +102,12 @@ export class GeometryGenerator {
     const nodes = this.graph.nodes
     
     if (edges.length === 0) {
-      return new THREE.BufferGeometry()
+      // 创建空的边几何体，但包含position属性
+      const emptyGeometry = new THREE.BufferGeometry()
+      emptyGeometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3))
+      emptyGeometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(0), 3))
+      emptyGeometry.setAttribute('weight', new THREE.BufferAttribute(new Float32Array(0), 1))
+      return emptyGeometry
     }
 
     // 计算所需的顶点数量
@@ -176,6 +192,11 @@ export class GeometryGenerator {
     if (!edgeGeometry || !nodePositions) return
 
     const positionAttribute = edgeGeometry.attributes.position
+    if (!positionAttribute) {
+      console.warn('Edge geometry does not have position attribute')
+      return
+    }
+
     const edges = Object.values(this.graph.edges)
     const nodes = this.graph.nodes
     
@@ -318,7 +339,7 @@ export class GeometryGenerator {
   }
 
   /**
-   * 重置节点颜色
+   * 重置节点颜色 - 使用节点类型颜色
    */
   resetNodeColors(nodeGeometry) {
     if (!nodeGeometry) return
@@ -327,12 +348,11 @@ export class GeometryGenerator {
     const nodes = Object.values(this.graph.nodes).sort((a, b) => a.id - b.id)
     
     nodes.forEach((node, index) => {
-      const degree = node.getDegree()
-      const intensity = Math.min(1, degree / 10)
-      
-      colorAttribute.array[index * 3] = 0.5 + intensity * 0.5
-      colorAttribute.array[index * 3 + 1] = 0.3 + intensity * 0.7
-      colorAttribute.array[index * 3 + 2] = 0.8 + intensity * 0.2
+      // 使用节点类型颜色而不是基于度数的颜色
+      const nodeColor = this.getNodeColorRGB(node)
+      colorAttribute.array[index * 3] = nodeColor.r
+      colorAttribute.array[index * 3 + 1] = nodeColor.g
+      colorAttribute.array[index * 3 + 2] = nodeColor.b
     })
 
     colorAttribute.needsUpdate = true

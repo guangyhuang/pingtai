@@ -9,7 +9,55 @@
       <div class="content-main">
         <div class="graph-container">
           <!-- 3D画布 -->
-          <canvas ref="canvas" id="knowledge-graph-canvas"></canvas>
+          <canvas ref="canvas" id="knowledge-graph-canvas" v-show="!showErrorFallback"></canvas>
+          
+          <!-- 错误回退显示 -->
+          <div v-if="showErrorFallback" class="error-fallback">
+            <div class="error-message">
+              <h3>⚠️ {{ errorInfo.title }}</h3>
+              <p>{{ errorInfo.message }}</p>
+              <div class="error-suggestions">
+                <h4>建议解决方案：</h4>
+                <ul>
+                  <li v-for="(suggestion, index) in errorInfo.suggestions" :key="index">
+                    {{ suggestion }}
+                  </li>
+                </ul>
+              </div>
+              <div class="error-actions">
+                <button @click="retryInitialization" class="retry-btn">重试</button>
+                <button @click="showBasicInfo" class="fallback-btn">查看基本信息</button>
+              </div>
+            </div>
+            
+            <!-- 基本信息显示 -->
+            <div v-if="showBasicInfoPanel" class="basic-info-panel">
+              <h4>图数据概览</h4>
+              <div class="info-stats">
+                <div class="stat-item">
+                  <span class="stat-label">节点数量:</span>
+                  <span class="stat-value">{{ basicGraphInfo.nodeCount }}</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">边数量:</span>
+                  <span class="stat-value">{{ basicGraphInfo.edgeCount }}</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-label">节点类型:</span>
+                  <span class="stat-value">{{ basicGraphInfo.nodeTypes.join(', ') }}</span>
+                </div>
+              </div>
+              <div class="node-list">
+                <h5>节点列表 (前20个):</h5>
+                <ul>
+                  <li v-for="node in basicGraphInfo.sampleNodes" :key="node.id">
+                    <strong>{{ node.name }}</strong> - {{ node.type }}
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          
           
           <!-- 控制面板 -->
           <div class="controls-panel">
@@ -87,15 +135,16 @@
           </div>
         </div>
 
-        <div class="sidebar-section">
-          <h3>节点类型</h3>
-          <div class="node-types">
-            <div v-for="(color, type) in nodeTypeColors" :key="type" class="type-item">
-              <div class="type-color" :style="{ backgroundColor: color }"></div>
-              <span class="type-name">{{ getTypeDisplayName(type) }}</span>
-            </div>
-          </div>
-        </div>
+        <!-- 节点类型图例 -->
+        <NetworkLegend 
+          :graph-data="graphData"
+          :highlighted-types="highlightedTypes"
+          @type-highlight-toggle="toggleTypeHighlight"
+          @clear-highlights="clearHighlights"
+          @highlight-all="highlightAllTypes"
+          @type-hover="onTypeHover"
+          @legend-toggle="onLegendToggle"
+        />
 
         <div class="sidebar-section">
           <h3>操作说明</h3>
@@ -115,6 +164,7 @@
 import { ref, computed, onMounted, onUnmounted } from 'vue'
 import NetworkRenderer3D from '@/components/3d-network/NetworkRenderer3D.js'
 import { nodeTypeColors } from '@/components/3d-network/data/sailisiSampleData.js'
+import NetworkLegend from '@/components/3d-network/components/NetworkLegend.vue'
 
 // 渲染器实例
 const canvas = ref(null)
@@ -128,12 +178,35 @@ const showLabels = ref(true)
 const selectedNodeInfo = ref(null)
 const temperature = ref(100)
 
+// 错误处理相关
+const showErrorFallback = ref(false)
+const showBasicInfoPanel = ref(false)
+const errorInfo = ref({
+  title: '',
+  message: '',
+  suggestions: []
+})
+const basicGraphInfo = ref({
+  nodeCount: 0,
+  edgeCount: 0,
+  nodeTypes: [],
+  sampleNodes: []
+})
+
 // 统计数据
 const stats = ref({
   nodeCount: 0,
   edgeCount: 0,
   totalDataPoints: 0
 })
+
+// 图例相关数据
+const graphData = ref({
+  nodes: [],
+  edges: []
+})
+const highlightedTypes = ref([])
+const hoveredType = ref(null)
 
 // 节点类型显示名称映射 - 扩展版本
 const typeDisplayNames = {
@@ -221,25 +294,172 @@ const onDataUpdate = (data) => {
 // 节点点击回调
 const onNodeClick = (nodeIndex, nodeInfo) => {
   selectedNodeInfo.value = nodeInfo
-  console.log('节点点击:', nodeInfo)
+  // console.log('节点点击:', nodeInfo)
 }
 
-onMounted(() => {
+// 错误回退机制相关方法
+const loadBasicGraphInfo = async () => {
+  try {
+    // 尝试直接加载图数据文件来获取基本信息
+    const response = await fetch('/src/components/3d-network/data/exported_graph_data.json')
+    const graphData = await response.json()
+    
+    if (graphData && graphData.nodes && graphData.edges) {
+      // 统计节点类型
+      const typeSet = new Set()
+      const sampleNodes = []
+      
+      graphData.nodes.forEach((node, index) => {
+        const nodeType = node.type || '未知'
+        typeSet.add(nodeType)
+        
+        // 收集前20个节点作为样本
+        if (index < 20) {
+          sampleNodes.push({
+            id: node.id,
+            name: node.name || `节点${node.id}`,
+            type: nodeType
+          })
+        }
+      })
+      
+      basicGraphInfo.value = {
+        nodeCount: graphData.nodes.length,
+        edgeCount: graphData.edges.length,
+        nodeTypes: Array.from(typeSet),
+        sampleNodes
+      }
+    }
+  } catch (error) {
+    console.error('加载基本图数据信息失败:', error)
+    basicGraphInfo.value = {
+      nodeCount: 0,
+      edgeCount: 0,
+      nodeTypes: ['无法加载'],
+      sampleNodes: []
+    }
+  }
+}
+
+const retryInitialization = async () => {
+  showErrorFallback.value = false
+  showBasicInfoPanel.value = false
+  
+  // 清理之前的渲染器
+  if (networkRenderer) {
+    networkRenderer.dispose()
+    networkRenderer = null
+  }
+  
+  // 延迟一下再重试
+  setTimeout(async () => {
+    if (canvas.value) {
+      try {
+        networkRenderer = new NetworkRenderer3D(canvas.value)
+        networkRenderer.onDataUpdate = onDataUpdate
+        networkRenderer.onNodeClick = onNodeClick
+        await networkRenderer.init()
+        console.log('重试初始化成功')
+      } catch (error) {
+        console.error('重试失败:', error)
+        // 重新显示错误界面
+        showErrorFallback.value = true
+      }
+    }
+  }, 1000)
+}
+
+const showBasicInfo = () => {
+  showBasicInfoPanel.value = !showBasicInfoPanel.value
+}
+
+onMounted(async () => {
   if (canvas.value) {
     try {
       networkRenderer = new NetworkRenderer3D(canvas.value)
-      networkRenderer.init()
       
       // 设置回调函数
       networkRenderer.onDataUpdate = onDataUpdate
       networkRenderer.onNodeClick = onNodeClick
       
-      // 加载赛力斯数据
-      networkRenderer.loadSailisiData()
+      // 初始化渲染器（包含数据加载）
+      await networkRenderer.init()
+      
+      // 更新图例数据
+      if (networkRenderer.graph) {
+        graphData.value = {
+          nodes: Object.values(networkRenderer.graph.nodes).map(node => ({
+            id: node.id,
+            name: node.name,
+            type: node.data?.[0]?.type || node.type || '未知',
+            color: node.color,
+            ...node.data?.[0]
+          })),
+          edges: Object.values(networkRenderer.graph.edges)
+        }
+      }
       
       console.log(`[${new Date().toLocaleTimeString()}] 3D知识图谱初始化完成`)
     } catch (error) {
       console.error('初始化3D知识图谱失败:', error)
+      
+      // 显示用户友好的错误提示
+      let errorMessage = '3D知识图谱初始化失败'
+      let suggestions = []
+      
+      if (error.message.includes('WebGL')) {
+        errorMessage = 'WebGL支持问题'
+        suggestions = [
+          '请确保您的浏览器支持WebGL',
+          '尝试更新浏览器到最新版本',
+          '检查是否启用了硬件加速',
+          '如果使用集成显卡，可能需要更新显卡驱动',
+          '尝试关闭其他占用GPU的网页或应用'
+        ]
+      } else if (error.message.includes('context loss')) {
+        errorMessage = 'WebGL上下文丢失'
+        suggestions = [
+          '这通常是由于GPU资源不足导致的',
+          '请关闭其他占用GPU的应用程序',
+          '尝试刷新页面重新加载',
+          '降低浏览器的硬件加速设置'
+        ]
+      } else if (error.message.includes('内存') || error.message.includes('memory')) {
+        errorMessage = '内存不足'
+        suggestions = [
+          '当前图数据可能过大',
+          '请尝试关闭其他网页标签',
+          '重启浏览器释放内存',
+          '考虑使用性能更好的设备'
+        ]
+      } else {
+        suggestions = [
+          '请检查网络连接',
+          '尝试刷新页面重新加载',
+          '如果问题持续存在，请联系技术支持'
+        ]
+      }
+      
+      // 显示错误回退界面
+      errorInfo.value = {
+        title: errorMessage,
+        message: error.message,
+        suggestions
+      }
+      showErrorFallback.value = true
+      
+      // 尝试加载基本图数据信息
+      await loadBasicGraphInfo()
+      
+      // 控制台输出详细信息
+      console.group('🚨 错误诊断')
+      console.error('错误类型:', errorMessage)
+      console.error('详细信息:', error.message)
+      console.log('建议解决方案:')
+      suggestions.forEach((suggestion, index) => {
+        console.log(`${index + 1}. ${suggestion}`)
+      })
+      console.groupEnd()
     }
   }
 })
@@ -249,6 +469,55 @@ onUnmounted(() => {
     networkRenderer.dispose()
   }
 })
+
+// 图例相关方法
+const toggleTypeHighlight = (type) => {
+  const index = highlightedTypes.value.indexOf(type)
+  if (index > -1) {
+    highlightedTypes.value.splice(index, 1)
+  } else {
+    highlightedTypes.value.push(type)
+  }
+  updateNodeHighlights()
+}
+
+const clearHighlights = () => {
+  highlightedTypes.value = []
+  hoveredType.value = null
+  updateNodeHighlights()
+}
+
+const highlightAllTypes = (types) => {
+  highlightedTypes.value = [...types]
+  updateNodeHighlights()
+}
+
+const onTypeHover = ({ type, isHover }) => {
+  hoveredType.value = isHover ? type : null
+  updateNodeHighlights()
+}
+
+const onLegendToggle = (isCollapsed) => {
+  console.log('图例折叠状态:', isCollapsed)
+}
+
+const updateNodeHighlights = () => {
+  if (!networkRenderer) return
+  
+  const shouldHighlight = highlightedTypes.value.length > 0 || hoveredType.value
+  
+  if (shouldHighlight) {
+    // 高亮指定类型的节点
+    const typesToHighlight = hoveredType.value 
+      ? [hoveredType.value] 
+      : highlightedTypes.value
+    
+    networkRenderer.highlightNodesByType(typesToHighlight)
+  } else {
+    // 清除所有高亮
+    networkRenderer.clearHighlights()
+  }
+}
 </script>
 
 <style scoped>
@@ -526,6 +795,181 @@ onUnmounted(() => {
   font-size: 14px;
   color: #495057;
   font-weight: 500;
+}
+
+/* 错误回退样式 */
+.error-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 500px;
+  background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+  border-radius: 8px;
+  padding: 40px 20px;
+  color: white;
+  text-align: center;
+}
+
+.error-message {
+  max-width: 600px;
+  margin-bottom: 30px;
+}
+
+.error-message h3 {
+  font-size: 24px;
+  margin-bottom: 16px;
+  color: #ffd700;
+}
+
+.error-message p {
+  font-size: 16px;
+  margin-bottom: 20px;
+  line-height: 1.6;
+  opacity: 0.9;
+}
+
+.error-suggestions {
+  text-align: left;
+  margin: 20px 0;
+  padding: 20px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  border-left: 4px solid #ffd700;
+}
+
+.error-suggestions h4 {
+  margin-bottom: 12px;
+  color: #ffd700;
+  font-size: 16px;
+}
+
+.error-suggestions ul {
+  list-style: none;
+  padding: 0;
+}
+
+.error-suggestions li {
+  margin-bottom: 8px;
+  padding-left: 20px;
+  position: relative;
+  line-height: 1.5;
+}
+
+.error-suggestions li:before {
+  content: "•";
+  color: #ffd700;
+  font-weight: bold;
+  position: absolute;
+  left: 0;
+}
+
+.error-actions {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+.retry-btn, .fallback-btn {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.retry-btn {
+  background: #28a745;
+  color: white;
+}
+
+.retry-btn:hover {
+  background: #218838;
+  transform: translateY(-1px);
+}
+
+.fallback-btn {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+
+.fallback-btn:hover {
+  background: rgba(255, 255, 255, 0.3);
+  transform: translateY(-1px);
+}
+
+.basic-info-panel {
+  width: 100%;
+  max-width: 800px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 24px;
+  margin-top: 20px;
+  text-align: left;
+}
+
+.basic-info-panel h4 {
+  color: #ffd700;
+  margin-bottom: 20px;
+  font-size: 20px;
+  text-align: center;
+}
+
+.info-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.stat-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+}
+
+.stat-label {
+  font-weight: 500;
+  opacity: 0.9;
+}
+
+.stat-value {
+  font-weight: bold;
+  color: #ffd700;
+}
+
+.node-list h5 {
+  color: #ffd700;
+  margin-bottom: 12px;
+  font-size: 16px;
+}
+
+.node-list ul {
+  list-style: none;
+  padding: 0;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.node-list li {
+  padding: 8px 12px;
+  margin-bottom: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  border-left: 3px solid #ffd700;
+}
+
+.node-list li strong {
+  color: #ffd700;
 }
 
 /* 操作说明 */
