@@ -26,9 +26,9 @@
               刷新
             </a-button>
             <a-select v-model="selectedLayout" size="small" style="width: 120px">
-              <a-option value="1x1">1x1 布局</a-option>
-              <a-option value="2x2">2x2 布局</a-option>
-              <a-option value="3x3">3x3 布局</a-option>
+              <option value="1x1">1x1 布局</option>
+              <option value="2x2">2x2 布局</option>
+              <option value="3x3">3x3 布局</option>
             </a-select>
           </a-space>
         </div>

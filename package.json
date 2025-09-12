@@ -12,6 +12,7 @@
     "@arco-design/web-vue": "^2.54.3",
     "@types/draco3d": "^1.4.10",
     "@vueuse/core": "^10.6.1",
+    "ant-design-vue": "^4.2.6",
     "axios": "^1.6.2",
     "chart.js": "^4.5.0",
     "d3": "^7.9.0",
@@ -23,7 +24,8 @@
     "vue": "^3.3.4",
     "vue-chartjs": "^5.3.2",
     "vue-echarts": "^6.6.1",
-    "vue-router": "^4.2.5"
+    "vue-router": "^4.2.5",
+    "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@types/three": "^0.158.3",

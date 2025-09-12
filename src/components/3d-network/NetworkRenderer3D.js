@@ -49,6 +49,10 @@ export default class NetworkRenderer3D {
     this.nodeLabels = []
     this.labelObjects = []
     
+    // 中心文字相关
+    this.centerText = null
+    this.centerTextMesh = null
+    
     // 动画相关
     this.isAnimatingLayout = false
     this.animationStartTime = 0
@@ -86,6 +90,7 @@ export default class NetworkRenderer3D {
     this.initCamera()
     this.initControls()
     this.initShaders()
+    this.createCenterText()
     
     // 开始动画循环
     this.animate()
@@ -132,6 +137,51 @@ export default class NetworkRenderer3D {
     const pointLight = new THREE.PointLight(0x4ecdc4, 0.5, 2000)
     pointLight.position.set(0, 500, 0)
     this.scene.add(pointLight)
+  }
+
+  /**
+   * 创建中心文字
+   */
+  createCenterText() {
+    // 创建文字几何体
+    const canvas = document.createElement('canvas')
+    const context = canvas.getContext('2d')
+    canvas.width = 102400
+    canvas.height = 25600
+    
+    // 设置文字样式
+    context.fillStyle = 'rgba(0, 0, 0, 0.8)'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    
+    context.fillStyle = '#ffffff'
+    context.font = 'bold 6400px Arial, sans-serif'
+    context.textAlign = 'center'
+    context.textBaseline = 'middle'
+    
+    // 绘制文字
+    context.fillText('赛力斯智能问答知识图谱', canvas.width / 2, canvas.height / 2)
+    
+    // 创建纹理
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.needsUpdate = true
+    
+    // 创建材质
+    const material = new THREE.MeshBasicMaterial({
+      map: texture,
+      transparent: true,
+      alphaTest: 0.1
+    })
+    
+    // 创建几何体 - 扩大20倍
+    const geometry = new THREE.PlaneGeometry(480*1.5, 120*1.5)
+    
+    // 创建网格
+    this.centerTextMesh = new THREE.Mesh(geometry, material)
+    this.centerTextMesh.position.set(0, 0, 0.1) // 稍微向前一点，避免z-fighting
+    this.centerTextMesh.visible = false // 默认隐藏
+    
+    // 添加到场景
+    this.scene.add(this.centerTextMesh)
   }
 
   /**
@@ -706,6 +756,11 @@ export default class NetworkRenderer3D {
       this.isAnimatingLayout = false
       console.log('布局动画完成')
       
+      // 确保中心文字在动画完成后正确显示
+      if (this.centerTextMesh) {
+        this.centerTextMesh.visible = (this.layoutMode === 'circle')
+      }
+      
       if (this.layoutMode === 'force') {
         this.temperature = 100
         if (this.simulator) {
@@ -762,6 +817,12 @@ export default class NetworkRenderer3D {
    */
   setLayoutMode(mode) {
     this.layoutMode = mode
+    
+    // 控制中心文字的显示/隐藏
+    if (this.centerTextMesh) {
+      this.centerTextMesh.visible = (mode === 'circle')
+    }
+    
     this.animateToLayout(mode)
   }
 

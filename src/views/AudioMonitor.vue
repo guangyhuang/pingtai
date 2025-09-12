@@ -19,10 +19,10 @@
             </a-button>
 
             <a-select v-model="selectedVisualization" size="small" style="width: 140px">
-              <a-option value="waveform">实时波形</a-option>
-              <a-option value="spectrum">频谱分析</a-option>
-              <a-option value="volume">音量历史</a-option>
-              <a-option value="multi">综合显示</a-option>
+              <option value="waveform">实时波形</option>
+              <option value="spectrum">频谱分析</option>
+              <option value="volume">音量历史</option>
+              <option value="multi">综合显示</option>
             </a-select>
           </a-space>
         </div>

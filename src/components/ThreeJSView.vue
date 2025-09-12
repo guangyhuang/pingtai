@@ -233,7 +233,10 @@ const loadGLBModel = async () => {
     
     // 检查动画
     if (glbModel.animations && glbModel.animations.length > 0) {
-      animations.value = glbModel.animations
+      animations.value = glbModel.animations.map(anim => ({
+        ...anim,
+        name: anim.name || '未命名动画'
+      }))
       animationMixer = new THREE.AnimationMixer(glbModel)
       
       // 播放第一个动画
@@ -262,13 +265,15 @@ const loadGLBModel = async () => {
     
   } catch (error) {
     console.error('GLB模型加载失败:', error)
+    console.error('错误详情:', error.message)
+    console.error('错误堆栈:', error.stack)
     loadingText.value = '模型加载失败，使用默认场景'
     
     // 回退到默认的box
     createFallbackScene()
     
     setTimeout(() => {
-  loading.value = false
+      loading.value = false
     }, 1000)
   }
 }
@@ -354,20 +359,33 @@ const togglePerformanceMonitor = () => {
 }
 
 const animate = () => {
-  animationId = requestAnimationFrame(animate)
-  
-  const delta = clock.getDelta()
-  
-  // 更新动画混合器
-  if (animationMixer) {
-    animationMixer.update(delta)
+  try {
+    animationId = requestAnimationFrame(animate)
+    
+    const delta = clock.getDelta()
+    
+    // 更新动画混合器
+    if (animationMixer) {
+      animationMixer.update(delta)
+    }
+    
+    // 更新控制器
+    if (controls) {
+      controls.update()
+    }
+    
+    // 渲染场景
+    if (renderer && scene && camera) {
+      renderer.render(scene, camera)
+    }
+  } catch (error) {
+    console.error('动画循环错误:', error)
+    console.error('错误堆栈:', error.stack)
+    // 停止动画循环以防止错误重复
+    if (animationId) {
+      cancelAnimationFrame(animationId)
+    }
   }
-  
-  // 更新控制器
-  controls.update()
-  
-  // 渲染场景
-  renderer.render(scene, camera)
 }
 
 const onWindowResize = () => {
