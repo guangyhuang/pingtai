@@ -296,6 +296,164 @@ export const systemAPI = {
   healthCheck() { return api.get('/health') }
 }
 
+// ================== 人体关键点检测 API ==================
+// 创建专门用于人体关键点检测的API实例（运行在5000端口）
+const poseClient = axios.create({
+  baseURL: 'http://localhost:5000',
+  timeout: 300000, // 5分钟超时
+  headers: { 'Content-Type': 'application/json' }
+})
+
+// 添加响应拦截器
+poseClient.interceptors.response.use(
+  response => {
+    console.log('Pose API响应:', response.status, response.config.url)
+    return response.data
+  },
+  error => {
+    console.error('Pose API错误:', error.response?.status, error.message)
+    return Promise.reject(error)
+  }
+)
+
+export const poseDetectionAPI = {
+  // 提交视频进行关键点检测
+  detectPose(formData) {
+    return api.post('/pose-detection/detect', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 300000 // 5分钟超时
+    })
+  },
+
+  // 获取检测结果
+  getResult(jobId) {
+    return api.get(`/pose-detection/result/${jobId}`)
+  },
+
+  // 健康检查
+  healthCheck() {
+    return api.get('/pose-detection/health')
+  },
+
+  // ================== 实时处理 API ==================
+  
+  // 开始实时处理
+  async startRealtimeProcessing(file, conf = 0.5, iou = 0.7) {
+    try {
+      const formData = new FormData()
+      formData.append('file', file)
+      formData.append('conf', conf.toString())
+      formData.append('iou', iou.toString())
+
+      console.log('发送实时处理请求...')
+      const response = await poseClient.post('/api/pose/realtime/start', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      })
+
+      console.log('实时处理响应:', response)
+      return response
+    } catch (error) {
+      console.error('开始实时处理失败:', error)
+      throw error
+    }
+  },
+
+  // 停止实时处理
+  async stopRealtimeProcessing() {
+    try {
+      const response = await poseClient.post('/api/pose/realtime/stop')
+      return response
+    } catch (error) {
+      console.error('停止实时处理失败:', error)
+      throw error
+    }
+  },
+
+  // 获取实时处理状态
+  async getRealtimeStatus() {
+    try {
+      const response = await poseClient.get('/api/pose/realtime/status')
+      return response
+    } catch (error) {
+      console.error('获取实时状态失败:', error)
+      throw error
+    }
+  },
+
+  // 创建实时流连接
+  createRealtimeStream(onData, onError, onComplete) {
+    console.log('正在创建实时流连接...')
+    
+    const eventSource = new EventSource('http://localhost:5000/api/pose/realtime/stream', {
+      withCredentials: false
+    })
+    
+    let isConnected = false
+    
+    eventSource.onmessage = function(event) {
+      try {
+        console.log('收到SSE数据:', event.data)
+        const data = JSON.parse(event.data)
+        if (data.error) {
+          console.error('服务器错误:', data.error)
+          onError(data.error)
+        } else {
+          onData(data)
+        }
+      } catch (e) {
+        console.error('解析数据失败:', e)
+        onError('解析数据失败: ' + e.message)
+      }
+    }
+    
+    eventSource.onerror = function(event) {
+      console.error('EventSource连接错误:', event)
+      console.log('连接状态:', eventSource.readyState)
+      
+      if (eventSource.readyState === EventSource.CLOSED) {
+        if (isConnected) {
+          onError('连接已关闭')
+        }
+      } else if (eventSource.readyState === EventSource.CONNECTING) {
+        console.log('正在重新连接...')
+      } else {
+        onError('连接错误，状态码: ' + eventSource.readyState)
+      }
+    }
+    
+    eventSource.onopen = function(event) {
+      console.log('✅ 实时流连接已建立')
+      isConnected = true
+    }
+    
+    // 添加连接状态检查
+    setTimeout(() => {
+      if (eventSource.readyState === EventSource.CONNECTING) {
+        console.warn('连接超时，可能服务器未启动')
+        onError('连接超时，请检查服务器是否启动')
+      }
+    }, 5000)
+    
+    // 返回关闭函数
+    return () => {
+      console.log('关闭实时流连接')
+      isConnected = false
+      eventSource.close()
+    }
+  },
+
+  // 获取服务器状态
+  async getStatus() {
+    try {
+      const response = await poseClient.get('/api/pose/status')
+      return response
+    } catch (error) {
+      console.error('获取服务器状态失败:', error)
+      throw error
+    }
+  }
+}
+
 // ================== 三维模型生成 API ==================
 // 创建专门用于3D生成服务的API实例
 const ai3dClient = axios.create({

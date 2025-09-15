@@ -334,6 +334,34 @@ function fitModel(root) {
   controls.update()
 }
 
+// 加载默认公交车资源
+async function loadDefaultBusResources() {
+  try {
+    console.log('开始加载默认公交车资源...')
+    
+    // 设置默认模式为图生3D
+    mode.value = 'image'
+    
+    // 加载公交车图片作为预览
+    const busImageUrl = '/公交车.jpg'
+    preview.value = busImageUrl
+    
+    // 等待DOM更新
+    await nextTick()
+    
+    // 初始化Three.js
+    initThree()
+    
+    // 加载公交车3D模型
+    const busModelUrl = '/公交车.glb'
+    await loadGLBFromUrl(busModelUrl)
+    
+    console.log('默认公交车资源加载完成')
+  } catch (error) {
+    console.error('加载默认公交车资源失败:', error)
+  }
+}
+
 // 组件挂载后确保先初始化 three
 onMounted(async () => {
   await nextTick()
@@ -342,6 +370,9 @@ onMounted(async () => {
   const restored = restoreTaskState()
   if (restored) {
     console.log('已恢复任务状态')
+  } else {
+    // 如果没有恢复的任务状态，则加载默认的公交车资源
+    await loadDefaultBusResources()
   }
   
   // 根据初始模式选择正确的viewer

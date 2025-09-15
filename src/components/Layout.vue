@@ -3,7 +3,7 @@
     <!-- 顶部标题栏 -->
     <div class="header">
       <div class="title-container">
-                 <h1 class="main-title">东方理工数字孪生智能化平台</h1>
+        <h1 class="main-title">东方理工数字孪生智能化全栈平台</h1>
       </div>
     </div>
 
@@ -64,11 +64,11 @@
             <!-- 智能体 -->
             <div
               class="nav-item"
-              :class="{ active: activeMenu === '3d_generate' }"
+              :class="{ active: ['3d_generate', 'pose-detection'].includes(activeMenu) }"
             >
               <div class="nav-item-title">
                 <icon-robot class="nav-icon" />
-                <span>智能体</span>
+                <span>算法与智能体</span>
               </div>
               <div class="nav-submenu">
                 <div
@@ -78,6 +78,14 @@
                 >
                   <icon-code-square class="nav-icon" />
                   <span>三维模型生成</span>
+                </div>
+                <div
+                  class="nav-submenu-item"
+                  :class="{ active: activeMenu === 'pose-detection' }"
+                  @click="handleMenuClick('pose-detection')"
+                >
+                  <icon-user-group class="nav-icon" />
+                  <span>人体关键点检测</span>
                 </div>
               </div>
             </div>
@@ -282,6 +290,23 @@
                     </div>
                   </div>
                 </div>
+
+                <!-- 高性能计算平台 -->
+                <div class="nav-submenu-group">
+                  <div class="nav-submenu-group-title">
+                    <icon-tool class="nav-icon" />
+                    <span>高性能计算平台</span>
+                  </div>
+                  <div class="nav-submenu-group-items">
+                    <div
+                      class="nav-submenu-item"
+                      :class="{ active: activeMenu === 'hpc-platform' }"
+                      @click="handleMenuClick('hpc-platform')"
+                    >
+                      HPC 高性能计算平台
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
@@ -448,6 +473,8 @@ const handleMenuClick = (key) => {
     router.push("/social-livelihood");
   } else if (key === "3d_generate") {
     router.push("/3d_generate");
+  } else if (key === "pose-detection") {
+    router.push("/pose-detection");
   } else if (key === "qa") {
     router.push("/qa");
   } else if (key === "quality") {
@@ -485,6 +512,9 @@ const handleMenuClick = (key) => {
   } else if (key.startsWith("geely-")) {
     // 处理吉利汽车的子菜单
     router.push(`/geely?module=${key}`);
+  } else if (key === "hpc-platform") {
+    // 处理高性能计算平台 - 播放视频
+    router.push(`/videos?video=HPC 高性能计算平台.mp4`);
   } else if (key === "videos") {
     router.push("/videos");
   } else if (key === "platform-architecture") {
@@ -714,9 +744,10 @@ onUnmounted(() => {});
   display: flex;
   align-items: center;
   padding: 8px 12px;
-  color: #666;
-  font-size: 12px;
-  font-weight: 600;
+  color: #000;
+  font-size: 13px;
+  font-weight: 900;
+  font-family: "SimHei", "Microsoft YaHei", "黑体", Arial, sans-serif;
   border-bottom: 1px solid rgba(79, 172, 254, 0.1);
   margin-bottom: 4px;
 }
@@ -727,7 +758,7 @@ onUnmounted(() => {});
 }
 
 .nav-submenu-group-items {
-  padding-left: 8px;
+  padding-left: 16px;
 }
 
 .nav-submenu-group-items .nav-submenu-item {

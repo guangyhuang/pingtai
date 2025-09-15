@@ -7,7 +7,7 @@
     <div class="architecture-content">
       <div class="image-container">
         <img 
-          src="/jiagou.png" 
+          src="/jiagou.jpg" 
           alt="平台架构图" 
           class="architecture-image"
           @error="handleImageError"
