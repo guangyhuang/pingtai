@@ -64,7 +64,7 @@
             <!-- 智能体 -->
             <div
               class="nav-item"
-              :class="{ active: ['3d_generate', 'pose-detection'].includes(activeMenu) }"
+              :class="{ active: ['3d_generate', 'pose-detection', '3d-reconstruction'].includes(activeMenu) }"
             >
               <div class="nav-item-title">
                 <icon-robot class="nav-icon" />
@@ -86,6 +86,14 @@
                 >
                   <icon-user-group class="nav-icon" />
                   <span>人体关键点检测</span>
+                </div>
+                <div
+                  class="nav-submenu-item"
+                  :class="{ active: activeMenu === '3d-reconstruction' }"
+                  @click="handleMenuClick('3d-reconstruction')"
+                >
+                  <icon-camera class="nav-icon" />
+                  <span>三维重建</span>
                 </div>
               </div>
             </div>
@@ -476,6 +484,8 @@ const handleMenuClick = (key) => {
     router.push("/3d_generate");
   } else if (key === "pose-detection") {
     router.push("/pose-detection");
+  } else if (key === "3d-reconstruction") {
+    router.push("/3d-reconstruction");
   } else if (key === "qa") {
     router.push("/qa");
   } else if (key === "quality") {

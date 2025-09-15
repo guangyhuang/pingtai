@@ -140,6 +140,12 @@ const routes = [
         path: '/csv-graph',
         name: 'CsvGraphView',
         component: () => import('@/views/CsvGraphView.vue')
+      },
+      // 新增：三维重建路由
+      {
+        path: '/3d-reconstruction',
+        name: 'ThreeDReconstruction',
+        component: () => import('@/views/ThreeDReconstruction.vue')
       }
     ]
   }
