@@ -60,9 +60,19 @@
 import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
+import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader'
 import modelCache from '../utils/modelCache'
+import stlLoader from '../utils/stlLoader'
 import { useGlobalModelPreloader } from '../composables/useModelPreloader'
 import ModelPerformanceMonitor from './ModelPerformanceMonitor.vue'
+
+// Props
+const props = defineProps({
+  modelPath: {
+    type: String,
+    default: null
+  }
+})
 
 // 响应式状态
 const container = ref(null)
@@ -85,14 +95,22 @@ let currentAnimationAction = null
 // 组件引用
 const performanceMonitor = ref(null)
 
-// 模型路径
-const MODEL_PATH = '/mox.glb'
+// 默认模型路径
+const DEFAULT_MODEL_PATH = '/mox.glb'
 
 // 使用全局预加载器
 const preloader = useGlobalModelPreloader()
 
 // 计算属性
 const cacheInfo = computed(() => modelCache.getCacheInfo())
+const currentModelPath = computed(() => props.modelPath || DEFAULT_MODEL_PATH)
+
+// 监听模型路径变化
+watch(() => props.modelPath, async (newPath) => {
+  if (newPath && scene) {
+    await loadCurrentModel()
+  }
+}, { immediate: false })
 
 // 监听预加载状态
 watch(() => preloader.preloadState.isPreloading, (isPreloading) => {
@@ -160,8 +178,8 @@ const initThreeJS = async () => {
   // 时钟
   clock = new THREE.Clock()
   
-  // 加载GLB模型
-  await loadGLBModel()
+  // 加载当前模型
+  await loadCurrentModel()
   
   // 开始动画
   animate()
@@ -198,22 +216,100 @@ const setupLighting = () => {
   scene.add(pointLight4)
 }
 
+// 加载当前模型（根据路径决定加载器）
+const loadCurrentModel = async () => {
+  // 清理之前的模型
+  if (model.value) {
+    scene.remove(model.value)
+    model.value = null
+    animations.value = []
+    if (animationMixer) {
+      animationMixer.stopAllAction()
+      animationMixer = null
+    }
+    currentAnimationAction = null
+    isAnimating.value = false
+  }
+
+  const modelPath = currentModelPath.value
+  if (!modelPath) {
+    loading.value = false
+    return
+  }
+
+  loading.value = true
+  
+  try {
+    // 根据文件扩展名决定使用哪个加载器
+    const extension = modelPath.split('.').pop().toLowerCase()
+    
+    if (extension === 'stl') {
+      await loadSTLModel(modelPath)
+    } else if (extension === 'glb' || extension === 'gltf') {
+      await loadGLBModel(modelPath)
+    } else if (extension === 'fbx') {
+      await loadFBXModel(modelPath)
+    } else {
+      throw new Error(`不支持的文件格式: ${extension}`)
+    }
+    
+  } catch (error) {
+    console.error('模型加载失败:', error)
+    loadingText.value = '模型加载失败，使用默认场景'
+    createFallbackScene()
+  }
+  
+  setTimeout(() => {
+    loading.value = false
+  }, 500)
+}
+
+// 加载STL模型
+const loadSTLModel = async (path) => {
+  loadingText.value = '正在加载STL模型...'
+  loadingProgress.value = 0
+  
+  const stlMesh = await stlLoader.loadSTL(path, {
+    color: 0x4facfe,
+    metalness: 0.3,
+    roughness: 0.4,
+    onProgress: (percentage, progress) => {
+      loadingProgress.value = percentage
+      loadingText.value = `加载STL模型... ${Math.round(percentage)}%`
+    }
+  })
+  
+  model.value = stlMesh
+  scene.add(stlMesh)
+  
+  // 调整相机位置
+  const box = new THREE.Box3().setFromObject(stlMesh)
+  const boundingSphere = box.getBoundingSphere(new THREE.Sphere())
+  const distance = boundingSphere.radius * 2.5
+  camera.position.set(distance, distance * 0.8, distance)
+  controls.target.copy(boundingSphere.center)
+  controls.update()
+  
+  loadingText.value = 'STL模型加载完成'
+  console.log('STL模型加载成功', stlMesh)
+}
+
 // 加载GLB模型
-const loadGLBModel = async () => {
+const loadGLBModel = async (path) => {
   try {
     // 检查模型是否已预加载
-    const isPreloaded = preloader.isModelPreloaded(MODEL_PATH)
+    const isPreloaded = preloader.isModelPreloaded(path)
     const cacheInfo = modelCache.getCacheInfo()
     isModelCached.value = cacheInfo.cachedModels > 0 || isPreloaded
     
     if (isPreloaded) {
       loadingText.value = '从缓存加载模型...'
     } else {
-      loadingText.value = '正在加载3D模型...'
+      loadingText.value = '正在加载GLB模型...'
       loadingProgress.value = 0
     }
     
-    const glbModel = await modelCache.loadModel(MODEL_PATH, {
+    const glbModel = await modelCache.loadModel(path, {
       enableLOD: true,
       enableOptimization: true,
       enableCaching: true,
@@ -276,6 +372,111 @@ const loadGLBModel = async () => {
       loading.value = false
     }, 1000)
   }
+}
+
+// 加载FBX模型
+const loadFBXModel = async (path) => {
+  loadingText.value = '正在加载FBX模型...'
+  loadingProgress.value = 0
+  
+  return new Promise((resolve, reject) => {
+    const loader = new FBXLoader()
+    
+    loader.load(
+      path,
+      (fbxModel) => {
+        try {
+          model.value = fbxModel
+          
+          // 设置材质和阴影
+          fbxModel.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = true
+              child.receiveShadow = true
+              
+              // 确保材质正确设置
+              if (child.material) {
+                if (Array.isArray(child.material)) {
+                  child.material.forEach(mat => {
+                    if (mat.isMeshStandardMaterial || mat.isMeshPhongMaterial) {
+                      mat.needsUpdate = true
+                    }
+                  })
+                } else {
+                  if (child.material.isMeshStandardMaterial || child.material.isMeshPhongMaterial) {
+                    child.material.needsUpdate = true
+                  }
+                }
+              }
+            }
+          })
+          
+          // 计算边界框并调整相机
+          const box = new THREE.Box3().setFromObject(fbxModel)
+          const center = box.getCenter(new THREE.Vector3())
+          const size = box.getSize(new THREE.Vector3())
+          
+          // 居中模型
+          fbxModel.position.x = -center.x
+          fbxModel.position.y = -box.min.y
+          fbxModel.position.z = -center.z
+          
+          // 自动缩放适配
+          const maxDim = Math.max(size.x, size.y, size.z)
+          if (maxDim > 10) {
+            const scale = 10 / maxDim
+            fbxModel.scale.setScalar(scale)
+          } else if (maxDim < 1) {
+            const scale = 2 / maxDim
+            fbxModel.scale.setScalar(scale)
+          }
+          
+          // 检查动画
+          if (fbxModel.animations && fbxModel.animations.length > 0) {
+            animations.value = fbxModel.animations.map(anim => ({
+              ...anim,
+              name: anim.name || '未命名动画'
+            }))
+            animationMixer = new THREE.AnimationMixer(fbxModel)
+            
+            // 播放第一个动画
+            if (animations.value.length > 0) {
+              currentAnimationAction = animationMixer.clipAction(animations.value[0])
+              currentAnimationAction.play()
+              isAnimating.value = true
+            }
+          }
+          
+          scene.add(fbxModel)
+          
+          // 调整相机位置
+          const boundingSphere = box.getBoundingSphere(new THREE.Sphere())
+          const distance = boundingSphere.radius * 2.5
+          camera.position.set(distance, distance * 0.8, distance)
+          controls.target.copy(boundingSphere.center)
+          controls.update()
+          
+          loadingText.value = 'FBX模型加载完成'
+          console.log('FBX模型加载成功', fbxModel)
+          resolve()
+        } catch (error) {
+          console.error('FBX模型处理失败:', error)
+          reject(error)
+        }
+      },
+      (progress) => {
+        if (progress.lengthComputable) {
+          const percentage = (progress.loaded / progress.total) * 100
+          loadingProgress.value = percentage
+          loadingText.value = `加载FBX模型... ${Math.round(percentage)}%`
+        }
+      },
+      (error) => {
+        console.error('FBX模型加载失败:', error)
+        reject(error)
+      }
+    )
+  })
 }
 
 // 创建回退场景（当模型加载失败时）

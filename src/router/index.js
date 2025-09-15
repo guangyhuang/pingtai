@@ -18,6 +18,11 @@ const routes = [
         component: () => import('@/views/ThreeDGenerate.vue')
       },
       {
+        path: '/3d_reconstruction',
+        name: '3DReconstruction',
+        component: () => import('@/views/ThreeDReconstruction.vue')
+      },
+      {
         path: '/qa',
         name: 'IntelligentQA',
         component: () => import('@/views/IntelligentQA.vue')
