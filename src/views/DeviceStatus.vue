@@ -14,11 +14,11 @@
               导出
             </a-button>
             <a-select v-model="statusFilter" size="small" style="width: 120px">
-              <a-option value="all">全部状态</a-option>
-              <a-option value="online">在线</a-option>
-              <a-option value="offline">离线</a-option>
-              <a-option value="warning">警告</a-option>
-              <a-option value="maintenance">维护中</a-option>
+              <option value="all">全部状态</option>
+              <option value="online">在线</option>
+              <option value="offline">离线</option>
+              <option value="warning">警告</option>
+              <option value="maintenance">维护中</option>
             </a-select>
           </a-space>
         </div>

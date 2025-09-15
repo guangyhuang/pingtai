@@ -432,6 +432,7 @@ import {
   IconNav,
   IconRobot,
   IconCodeSquare,
+  IconCamera,
   IconMessage,
   IconSettings,
   IconCheckCircle,

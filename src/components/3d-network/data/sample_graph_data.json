@@ -1,0 +1,430 @@
+{
+  "metadata": {
+    "name": "企业知识图谱示例",
+    "version": "1.0.0",
+    "description": "展示企业组织架构和业务关系的知识图谱",
+    "created_at": "2024-01-15T10:00:00Z",
+    "node_count": 15,
+    "edge_count": 18
+  },
+  "nodes": [
+    {
+      "id": "company_001",
+      "name": "科技创新有限公司",
+      "type": "organization",
+      "label": "科技创新公司",
+      "category": "总公司",
+      "group": 1,
+      "size": 20,
+      "color": "#1f77b4",
+      "properties": {
+        "description": "主营业务：软件开发与技术咨询",
+        "founded": "2020-01-01",
+        "employees": 500,
+        "location": "北京市海淀区"
+      }
+    },
+    {
+      "id": "dept_rd",
+      "name": "研发部",
+      "type": "organization",
+      "label": "R&D",
+      "category": "部门",
+      "group": 2,
+      "size": 15,
+      "properties": {
+        "description": "负责产品研发和技术创新",
+        "head_count": 50
+      }
+    },
+    {
+      "id": "dept_sales",
+      "name": "销售部",
+      "type": "organization",
+      "label": "Sales",
+      "category": "部门",
+      "group": 2,
+      "size": 15,
+      "properties": {
+        "description": "负责市场开拓和客户维护",
+        "head_count": 30
+      }
+    },
+    {
+      "id": "person_ceo",
+      "name": "张伟",
+      "type": "person",
+      "label": "CEO",
+      "category": "高管",
+      "group": 3,
+      "size": 12,
+      "color": "#ff7f0e",
+      "properties": {
+        "description": "公司首席执行官",
+        "title": "CEO",
+        "email": "zhangwei@company.com",
+        "phone": "138****1234"
+      }
+    },
+    {
+      "id": "person_cto",
+      "name": "李明",
+      "type": "person",
+      "label": "CTO",
+      "category": "高管",
+      "group": 3,
+      "size": 12,
+      "properties": {
+        "description": "公司首席技术官",
+        "title": "CTO",
+        "email": "liming@company.com",
+        "expertise": ["AI", "大数据", "云计算"]
+      }
+    },
+    {
+      "id": "person_dev1",
+      "name": "王小华",
+      "type": "person",
+      "label": "高级工程师",
+      "category": "员工",
+      "group": 4,
+      "size": 8,
+      "properties": {
+        "description": "前端开发工程师",
+        "title": "高级前端工程师",
+        "skills": ["React", "Vue", "JavaScript", "TypeScript"]
+      }
+    },
+    {
+      "id": "person_dev2",
+      "name": "赵大力",
+      "type": "person",
+      "label": "架构师",
+      "category": "员工",
+      "group": 4,
+      "size": 10,
+      "properties": {
+        "description": "系统架构师",
+        "title": "高级系统架构师",
+        "skills": ["Java", "Spring", "微服务", "分布式系统"]
+      }
+    },
+    {
+      "id": "product_ai_platform",
+      "name": "智能分析平台",
+      "type": "product",
+      "label": "AI平台",
+      "category": "核心产品",
+      "group": 5,
+      "size": 15,
+      "color": "#2ca02c",
+      "properties": {
+        "description": "基于AI的数据分析平台",
+        "version": "2.1.0",
+        "launch_date": "2023-06-01",
+        "users": 1000
+      }
+    },
+    {
+      "id": "product_crm",
+      "name": "客户管理系统",
+      "type": "product",
+      "label": "CRM",
+      "category": "业务产品",
+      "group": 5,
+      "size": 12,
+      "properties": {
+        "description": "企业客户关系管理系统",
+        "version": "1.5.2",
+        "users": 500
+      }
+    },
+    {
+      "id": "client_001",
+      "name": "制造业集团",
+      "type": "organization",
+      "label": "制造客户",
+      "category": "客户",
+      "group": 6,
+      "size": 10,
+      "properties": {
+        "description": "大型制造业集团公司",
+        "industry": "制造业",
+        "contract_value": 500000
+      }
+    },
+    {
+      "id": "tech_ai",
+      "name": "人工智能",
+      "type": "concept",
+      "label": "AI",
+      "category": "技术",
+      "group": 7,
+      "size": 8,
+      "properties": {
+        "description": "人工智能技术领域",
+        "maturity": "成熟"
+      }
+    },
+    {
+      "id": "tech_bigdata",
+      "name": "大数据",
+      "type": "concept",
+      "label": "大数据",
+      "category": "技术",
+      "group": 7,
+      "size": 8,
+      "properties": {
+        "description": "大数据处理技术",
+        "maturity": "成熟"
+      }
+    },
+    {
+      "id": "location_beijing",
+      "name": "北京办公室",
+      "type": "location",
+      "label": "北京",
+      "category": "办公地点",
+      "group": 8,
+      "size": 10,
+      "properties": {
+        "description": "公司总部所在地",
+        "address": "北京市海淀区中关村大街1号",
+        "capacity": 200
+      }
+    },
+    {
+      "id": "project_001",
+      "name": "智慧工厂项目",
+      "type": "event",
+      "label": "智慧工厂",
+      "category": "项目",
+      "group": 9,
+      "size": 12,
+      "properties": {
+        "description": "为制造业客户开发的智慧工厂解决方案",
+        "status": "进行中",
+        "budget": 1000000,
+        "start_date": "2024-01-01",
+        "end_date": "2024-12-31"
+      }
+    },
+    {
+      "id": "service_consulting",
+      "name": "技术咨询服务",
+      "type": "service",
+      "label": "咨询服务",
+      "category": "服务",
+      "group": 10,
+      "size": 10,
+      "properties": {
+        "description": "为企业提供技术咨询和解决方案",
+        "price_range": "10000-100000"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge_001",
+      "source": "person_ceo",
+      "target": "company_001",
+      "type": "works_for",
+      "label": "领导",
+      "weight": 1.0,
+      "properties": {
+        "description": "CEO管理整个公司",
+        "role": "管理者"
+      }
+    },
+    {
+      "id": "edge_002",
+      "source": "person_cto",
+      "target": "company_001",
+      "type": "works_for",
+      "label": "任职",
+      "weight": 1.0,
+      "properties": {
+        "role": "技术负责人"
+      }
+    },
+    {
+      "id": "edge_003",
+      "source": "dept_rd",
+      "target": "company_001",
+      "type": "belongs_to",
+      "label": "隶属于",
+      "weight": 1.0,
+      "properties": {
+        "relationship": "部门归属"
+      }
+    },
+    {
+      "id": "edge_004",
+      "source": "dept_sales",
+      "target": "company_001",
+      "type": "belongs_to",
+      "label": "隶属于",
+      "weight": 1.0,
+      "properties": {
+        "relationship": "部门归属"
+      }
+    },
+    {
+      "id": "edge_005",
+      "source": "person_cto",
+      "target": "dept_rd",
+      "type": "manages",
+      "label": "管理",
+      "weight": 1.0,
+      "properties": {
+        "role": "部门负责人"
+      }
+    },
+    {
+      "id": "edge_006",
+      "source": "person_dev1",
+      "target": "dept_rd",
+      "type": "works_for",
+      "label": "工作于",
+      "weight": 0.8,
+      "properties": {
+        "position": "前端开发"
+      }
+    },
+    {
+      "id": "edge_007",
+      "source": "person_dev2",
+      "target": "dept_rd",
+      "type": "works_for",
+      "label": "工作于",
+      "weight": 0.9,
+      "properties": {
+        "position": "架构设计"
+      }
+    },
+    {
+      "id": "edge_008",
+      "source": "product_ai_platform",
+      "target": "dept_rd",
+      "type": "developed_by",
+      "label": "开发于",
+      "weight": 1.0,
+      "properties": {
+        "development_status": "已发布"
+      }
+    },
+    {
+      "id": "edge_009",
+      "source": "product_crm",
+      "target": "dept_rd",
+      "type": "developed_by",
+      "label": "开发于",
+      "weight": 0.8,
+      "properties": {
+        "development_status": "维护中"
+      }
+    },
+    {
+      "id": "edge_010",
+      "source": "client_001",
+      "target": "product_ai_platform",
+      "type": "uses",
+      "label": "使用",
+      "weight": 1.0,
+      "properties": {
+        "usage_type": "生产环境"
+      }
+    },
+    {
+      "id": "edge_011",
+      "source": "project_001",
+      "target": "client_001",
+      "type": "serves",
+      "label": "服务于",
+      "weight": 1.0,
+      "properties": {
+        "service_type": "定制开发"
+      }
+    },
+    {
+      "id": "edge_012",
+      "source": "product_ai_platform",
+      "target": "tech_ai",
+      "type": "uses_technology",
+      "label": "使用技术",
+      "weight": 0.9,
+      "properties": {
+        "integration_level": "核心"
+      }
+    },
+    {
+      "id": "edge_013",
+      "source": "product_ai_platform",
+      "target": "tech_bigdata",
+      "type": "uses_technology",
+      "label": "使用技术",
+      "weight": 0.8,
+      "properties": {
+        "integration_level": "重要"
+      }
+    },
+    {
+      "id": "edge_014",
+      "source": "company_001",
+      "target": "location_beijing",
+      "type": "located_in",
+      "label": "位于",
+      "weight": 1.0,
+      "properties": {
+        "location_type": "总部"
+      }
+    },
+    {
+      "id": "edge_015",
+      "source": "dept_sales",
+      "target": "service_consulting",
+      "type": "provides",
+      "label": "提供",
+      "weight": 0.9,
+      "properties": {
+        "service_scope": "对外"
+      }
+    },
+    {
+      "id": "edge_016",
+      "source": "person_dev1",
+      "target": "person_dev2",
+      "type": "collaborates_with",
+      "label": "协作",
+      "weight": 0.7,
+      "properties": {
+        "collaboration_type": "技术合作"
+      }
+    },
+    {
+      "id": "edge_017",
+      "source": "project_001",
+      "target": "product_ai_platform",
+      "type": "uses",
+      "label": "使用",
+      "weight": 1.0,
+      "properties": {
+        "usage_context": "项目实施"
+      }
+    },
+    {
+      "id": "edge_018",
+      "source": "person_cto",
+      "target": "tech_ai",
+      "type": "expert_in",
+      "label": "专精于",
+      "weight": 0.9,
+      "properties": {
+        "expertise_level": "专家"
+      }
+    }
+  ]
+}
+
+
+

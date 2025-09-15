@@ -34,6 +34,15 @@
                 <template #icon><icon-external-link /></template>
                 打开图数据库
               </a-button>
+              <a-button 
+                type="outline" 
+                size="large"
+                @click="manageGraphDatabase"
+                class="action-button manage-button"
+              >
+                <template #icon><icon-settings /></template>
+                管理图数据库
+              </a-button>
             </div>
           </div>
         </div>
@@ -164,7 +173,11 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { Message } from '@arco-design/web-vue'
+import { useRouter } from 'vue-router'
+import { Message, Modal } from '@arco-design/web-vue'
+
+// 路由
+const router = useRouter()
 
 // 响应式数据
 const documentModalVisible = ref(false)
@@ -293,6 +306,17 @@ const openGraphDatabase = () => {
   } catch (error) {
     console.error('打开图数据库失败:', error)
     Message.error('打开图数据库失败，请检查链接是否可用')
+  }
+}
+
+// 管理图数据库
+const manageGraphDatabase = () => {
+  try {
+    // 直接跳转到3D图数据库管理界面
+    router.push('/graph-management')
+  } catch (error) {
+    console.error('打开图数据库管理失败:', error)
+    Message.error('打开图数据库管理失败')
   }
 }
 
@@ -578,6 +602,16 @@ onMounted(() => {
 
 .action-button {
   flex: 1;
+}
+
+.manage-button {
+  border: 1px solid #d9d9d9;
+  color: #595959;
+}
+
+.manage-button:hover {
+  border-color: #40a9ff;
+  color: #40a9ff;
 }
 
 /* 文档浏览器样式 */
