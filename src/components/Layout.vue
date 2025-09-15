@@ -64,7 +64,7 @@
             <!-- 智能体 -->
             <div
               class="nav-item"
-              :class="{ active: activeMenu === '3d_generate' }"
+              :class="{ active: ['3d_generate', '3d_reconstruction'].includes(activeMenu) }"
             >
               <div class="nav-item-title">
                 <icon-robot class="nav-icon" />
@@ -78,6 +78,14 @@
                 >
                   <icon-code-square class="nav-icon" />
                   <span>三维模型生成</span>
+                </div>
+                <div
+                  class="nav-submenu-item"
+                  :class="{ active: activeMenu === '3d_reconstruction' }"
+                  @click="handleMenuClick('3d_reconstruction')"
+                >
+                  <icon-camera class="nav-icon" />
+                  <span>三维重建</span>
                 </div>
               </div>
             </div>
@@ -407,6 +415,7 @@ import {
   IconNav,
   IconRobot,
   IconCodeSquare,
+  IconCamera,
   IconMessage,
   IconSettings,
   IconCheckCircle,
@@ -448,6 +457,8 @@ const handleMenuClick = (key) => {
     router.push("/social-livelihood");
   } else if (key === "3d_generate") {
     router.push("/3d_generate");
+  } else if (key === "3d_reconstruction") {
+    router.push("/3d_reconstruction");
   } else if (key === "qa") {
     router.push("/qa");
   } else if (key === "quality") {

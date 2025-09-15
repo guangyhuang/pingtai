@@ -18,6 +18,11 @@ const routes = [
         component: () => import('@/views/ThreeDGenerate.vue')
       },
       {
+        path: '/3d_reconstruction',
+        name: '3DReconstruction',
+        component: () => import('@/views/ThreeDReconstruction.vue')
+      },
+      {
         path: '/qa',
         name: 'IntelligentQA',
         component: () => import('@/views/IntelligentQA.vue')
@@ -64,6 +69,12 @@ const routes = [
         name: 'KnowledgeBase',
         component: () => import('@/views/KnowledgeBase.vue')
       },
+      // 新增：图数据库管理路由
+      {
+        path: '/graph-management',
+        name: 'GraphManagement',
+        component: () => import('@/views/GraphManagement.vue')
+      },
       // 新增：模型库路由
       {
         path: '/model-library',
@@ -88,6 +99,12 @@ const routes = [
         name: 'SmartCity',
         component: () => import('@/views/SmartCity.vue')
       },
+      // 新增：CSV数据测试路由
+      {
+        path: '/test-csv-data',
+        name: 'TestCsvData',
+        component: () => import('@/views/TestCsvData.vue')
+      },
       // 新增：吉利汽车路由
       {
         path: '/geely',
@@ -105,6 +122,24 @@ const routes = [
         path: '/social-livelihood',
         name: 'SocialLivelihood',
         component: () => import('@/views/SocialLivelihood.vue')
+      },
+      // 新增：CSV处理结果路由
+      {
+        path: '/csv-processing-result',
+        name: 'CsvProcessingResult',
+        component: () => import('@/views/CsvProcessingResult.vue')
+      },
+      // 新增：D3图谱测试路由
+      {
+        path: '/test-d3-graph',
+        name: 'TestD3Graph',
+        component: () => import('@/views/TestD3Graph.vue')
+      },
+      // 新增：CSV图谱分析路由
+      {
+        path: '/csv-graph',
+        name: 'CsvGraphView',
+        component: () => import('@/views/CsvGraphView.vue')
       }
     ]
   }

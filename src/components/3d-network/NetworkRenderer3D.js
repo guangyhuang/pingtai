@@ -59,9 +59,6 @@ export default class NetworkRenderer3D {
     // 中心文字相关
     this.centerText = null
     this.centerTextMesh = null
-    this.centerTextMaterial = null
-    this.centerTextStartOpacity = 0
-    this.centerTextTargetOpacity = 0
     
     // 动画相关
     this.isAnimatingLayout = false
@@ -146,21 +143,6 @@ export default class NetworkRenderer3D {
     this.initControls()
     this.initShaders()
     this.createCenterText()
-    
-    // 数据加载完成后处理图数据
-    if (this.dataLoaded) {
-      this.processGraphData()
-      this.createGeometry()
-      this.initSimulator()
-      
-      // 启用物理模拟以显示正确的初始连接
-      this.setSimulation(true)
-      
-      // 标记数据已加载
-      this.isDataLoaded = true
-      
-      console.log(`[${new Date().toLocaleTimeString()}] 图数据初始化完成，节点数:`, this.graph.nodesCount, '边数:', this.graph.edgesCount)
-    }
     
     // 开始动画循环
     this.animate()
@@ -327,12 +309,15 @@ export default class NetworkRenderer3D {
     // 创建文字几何体
     const canvas = document.createElement('canvas')
     const context = canvas.getContext('2d')
-    canvas.width = 20480
-    canvas.height = 5120
+    canvas.width = 102400
+    canvas.height = 25600
     
-    // 设置文字样式 - 只保留白色文字，不要背景
+    // 设置文字样式
+    context.fillStyle = 'rgba(0, 0, 0, 0.8)'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    
     context.fillStyle = '#ffffff'
-    context.font = 'bold 1600px Arial, sans-serif'
+    context.font = 'bold 6400px Arial, sans-serif'
     context.textAlign = 'center'
     context.textBaseline = 'middle'
     
@@ -343,22 +328,20 @@ export default class NetworkRenderer3D {
     const texture = new THREE.CanvasTexture(canvas)
     texture.needsUpdate = true
     
-    // 创建材质 - 启用双面渲染
-    this.centerTextMaterial = new THREE.MeshBasicMaterial({
+    // 创建材质
+    const material = new THREE.MeshBasicMaterial({
       map: texture,
       transparent: true,
-      alphaTest: 0.1,
-      side: THREE.DoubleSide,  // 启用双面渲染
-      opacity: 0  // 初始透明度为0
+      alphaTest: 0.1
     })
     
     // 创建几何体 - 扩大20倍
     const geometry = new THREE.PlaneGeometry(480*1.5, 120*1.5)
     
     // 创建网格
-    this.centerTextMesh = new THREE.Mesh(geometry, this.centerTextMaterial)
+    this.centerTextMesh = new THREE.Mesh(geometry, material)
     this.centerTextMesh.position.set(0, 0, 0.1) // 稍微向前一点，避免z-fighting
-    this.centerTextMesh.visible = true // 始终可见，通过透明度控制显示
+    this.centerTextMesh.visible = false // 默认隐藏
     
     // 添加到场景
     this.scene.add(this.centerTextMesh)
@@ -930,9 +913,9 @@ export default class NetworkRenderer3D {
       this.isAnimatingLayout = false
       console.log('布局动画完成')
       
-      // 确保中心文字透明度在动画完成后正确设置
-      if (this.centerTextMaterial) {
-        this.centerTextMaterial.opacity = this.centerTextTargetOpacity
+      // 确保中心文字在动画完成后正确显示
+      if (this.centerTextMesh) {
+        this.centerTextMesh.visible = (this.layoutMode === 'circle')
       }
       
       if (this.layoutMode === 'force') {
@@ -992,10 +975,9 @@ export default class NetworkRenderer3D {
   setLayoutMode(mode) {
     this.layoutMode = mode
     
-    // 设置文字透明度动画目标值
-    if (this.centerTextMaterial) {
-      this.centerTextStartOpacity = this.centerTextMaterial.opacity
-      this.centerTextTargetOpacity = (mode === 'circle') ? 1.0 : 0.0
+    // 控制中心文字的显示/隐藏
+    if (this.centerTextMesh) {
+      this.centerTextMesh.visible = (mode === 'circle')
     }
     
     this.animateToLayout(mode)
