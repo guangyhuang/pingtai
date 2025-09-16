@@ -19,7 +19,7 @@
             <!-- 数字孪生 -->
             <div
               class="nav-item"
-              :class="{ active: ['home', 'smart-city', 'smart-port', 'social-livelihood'].includes(activeMenu) }"
+              :class="{ active: ['home', 'smart-city', 'smart-port', 'social-livelihood', 'smart-campus'].includes(activeMenu) }"
             >
               <div class="nav-item-title">
                 <icon-apps class="nav-icon" />
@@ -52,6 +52,14 @@
                 </div>
                 <div
                   class="nav-submenu-item"
+                  :class="{ active: activeMenu === 'smart-campus' }"
+                  @click="handleMenuClick('smart-campus')"
+                >
+                  <icon-home class="nav-icon" />
+                  <span>智慧校园</span>
+                </div>
+                <div
+                  class="nav-submenu-item"
                   :class="{ active: activeMenu === 'social-livelihood' }"
                   @click="handleMenuClick('social-livelihood')"
                 >
@@ -64,7 +72,7 @@
             <!-- 智能体 -->
             <div
               class="nav-item"
-              :class="{ active: ['3d_generate', 'pose-detection', '3d-reconstruction'].includes(activeMenu) }"
+              :class="{ active: ['3d_generate', 'pose-detection', '3d-reconstruction', 'research-institute-kg'].includes(activeMenu) }"
             >
               <div class="nav-item-title">
                 <icon-robot class="nav-icon" />
@@ -94,6 +102,14 @@
                 >
                   <icon-camera class="nav-icon" />
                   <span>三维重建</span>
+                </div>
+                <div
+                  class="nav-submenu-item"
+                  :class="{ active: activeMenu === 'research-institute-kg' }"
+                  @click="handleMenuClick('research-institute-kg')"
+                >
+                  <icon-mind-mapping class="nav-icon" />
+                  <span>研究院知识图谱</span>
                 </div>
               </div>
             </div>
@@ -217,20 +233,6 @@
                     >
                       知识图谱
                     </div>
-                    <div
-                      class="nav-submenu-item"
-                      :class="{ active: activeMenu === 'sailisi-monitor' }"
-                      @click="handleMenuClick('sailisi-monitor')"
-                    >
-                      监控系统
-                    </div>
-                    <div
-                      class="nav-submenu-item"
-                      :class="{ active: activeMenu === 'sailisi-analytics' }"
-                      @click="handleMenuClick('sailisi-analytics')"
-                    >
-                      数据分析
-                    </div>
                   </div>
                 </div>
 
@@ -248,20 +250,6 @@
                     >
                       生产管理
                     </div>
-                    <div
-                      class="nav-submenu-item"
-                      :class="{ active: activeMenu === 'dongfeng-quality' }"
-                      @click="handleMenuClick('dongfeng-quality')"
-                    >
-                      质量控制
-                    </div>
-                    <div
-                      class="nav-submenu-item"
-                      :class="{ active: activeMenu === 'dongfeng-logistics' }"
-                      @click="handleMenuClick('dongfeng-logistics')"
-                    >
-                      物流系统
-                    </div>
                   </div>
                 </div>
 
@@ -269,7 +257,7 @@
                 <div class="nav-submenu-group">
                   <div class="nav-submenu-group-title">
                     <icon-tool class="nav-icon" />
-                    <span>传祺</span>
+                    <span>传祺汽车</span>
                   </div>
                   <div class="nav-submenu-group-items">
                     <div
@@ -480,12 +468,16 @@ const handleMenuClick = (key) => {
     router.push("/smart-port");
   } else if (key === "social-livelihood") {
     router.push("/social-livelihood");
+  } else if (key === "smart-campus") {
+    router.push("/smart-campus");
   } else if (key === "3d_generate") {
     router.push("/3d_generate");
   } else if (key === "pose-detection") {
     router.push("/pose-detection");
   } else if (key === "3d-reconstruction") {
     router.push("/3d-reconstruction");
+  } else if (key === "research-institute-kg") {
+    router.push("/research-institute-kg");
   } else if (key === "qa") {
     router.push("/qa");
   } else if (key === "quality") {
@@ -511,9 +503,9 @@ const handleMenuClick = (key) => {
     if (videoId) {
       router.push(`/baosteel?video=${videoId}`);
     }
-  } else if (key.startsWith("sailisi-")) {
-    // 处理赛力斯的子菜单
-    router.push(`/sailisi?module=${key}`);
+  } else if (key === "sailisi-main") {
+    // 处理赛力斯知识图谱
+    router.push("/sailisi");
   } else if (key.startsWith("dongfeng-")) {
     // 处理东风汽车的子菜单
     router.push(`/dongfeng?module=${key}`);
@@ -553,9 +545,9 @@ watch(
         "video-splice": "baosteel-splice",
       };
       activeMenu.value = videoToMenuKey[newQuery.video] || "baosteel-manyou";
-    } else if (newPath === "/sailisi" && newQuery.module) {
-    // 根据模块参数设置对应的赛力斯子菜单项为选中状态
-      activeMenu.value = newQuery.module;
+    } else if (newPath === "/sailisi") {
+    // 赛力斯知识图谱
+      activeMenu.value = "sailisi-main";
     } else if (newPath === "/videos") {
       activeMenu.value = "videos";
   } else {
@@ -668,7 +660,7 @@ onUnmounted(() => {});
   padding: 12px 16px;
   cursor: pointer;
   color: #000000;
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 500;
   transition: all 0.3s ease;
   border-radius: 12px;
@@ -723,7 +715,7 @@ onUnmounted(() => {});
   padding: 10px 12px;
   cursor: pointer;
   color: #000000;
-  font-size: 13px;
+  font-size: 17px;
   border-radius: 8px;
   transition: all 0.3s ease;
   margin: 2px 0;
@@ -756,7 +748,7 @@ onUnmounted(() => {});
   align-items: center;
   padding: 8px 12px;
   color: #000;
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 900;
   font-family: "SimHei", "Microsoft YaHei", "黑体", Arial, sans-serif;
   border-bottom: 1px solid rgba(79, 172, 254, 0.1);
@@ -769,11 +761,11 @@ onUnmounted(() => {});
 }
 
 .nav-submenu-group-items {
-  padding-left: 16px;
+  padding-left: 46px;
 }
 
 .nav-submenu-group-items .nav-submenu-item {
-  font-size: 12px;
+  font-size: 16px;
   padding: 8px 10px;
 }
 

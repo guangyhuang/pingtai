@@ -3,12 +3,10 @@
     <div class="qa-container">
       <div class="qa-header">
         <h2><icon-message /> 智能问答系统</h2>
-        <p>基于AI的工厂智能问答助手，为您解答生产相关问题</p>
         <div class="qa-mode-selector">
           <a-radio-group v-model="qaMode" size="small">
             <a-radio value="sailisi">赛力斯智能问答</a-radio>
-            <a-radio value="graph">Graph数据问答</a-radio>
-            <a-radio value="csv">CSV数据问答</a-radio>
+            <a-radio value="csv">研究院知识问答</a-radio>
             <!-- ✅ 新增：图片问答 -->
             <a-radio value="image">图片问答</a-radio>
           </a-radio-group>
@@ -32,22 +30,13 @@
             <icon-delete /> 清除历史
           </a-button>
           <a-button 
-            v-if="qaMode === 'graph'" 
-            type="text" 
-            size="small"
-            @click="checkGraphHealth"
-            :loading="graphHealthChecking"
-          >
-            <icon-check-circle /> 检查连接
-          </a-button>
-          <a-button 
             v-if="qaMode === 'csv'" 
             type="text" 
             size="small"
             @click="checkCSVHealth"
             :loading="csvHealthChecking"
           >
-            <icon-check-circle /> 检查CSV连接
+            <icon-check-circle /> 检查研究院连接
           </a-button>
         </div>
       </div>
@@ -66,8 +55,48 @@
                 <icon-robot v-else />
               </div>
               <div class="message-content">
+                <!-- 思考过程显示 -->
+                <div v-if="message.thinking" class="thinking-content">
+                  <div class="thinking-header">
+                    <icon-mind-mapping class="thinking-icon" />
+                    <span>AI思考过程</span>
+                  </div>
+                  <div class="thinking-text">{{ message.thinking }}</div>
+                </div>
+
+                <!-- 主要回答内容 -->
                 <div class="message-text">
                   {{ message.text || (message.isTyping && !message.text ? 'AI正在思考中...' : '') }}<span v-if="message.isTyping" class="typing-cursor">|</span>
+                </div>
+
+                <!-- 流式状态指示器 -->
+                <div v-if="message.isStreaming" class="streaming-indicator">
+                  <div class="streaming-dots">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                  </div>
+                  <span class="streaming-text">正在生成回答...</span>
+                </div>
+
+                <!-- 来源信息显示 -->
+                <div v-if="message.sources?.length" class="sources-content">
+                  <div class="sources-header">
+                    <icon-book class="sources-icon" />
+                    <span>参考来源</span>
+                  </div>
+                  <div class="sources-list">
+                    <div 
+                      v-for="(source, idx) in message.sources" 
+                      :key="idx" 
+                      class="source-item"
+                    >
+                      <div class="source-content">{{ source.content }}</div>
+                      <div v-if="source.metadata" class="source-meta">
+                        {{ source.metadata.filename || '未知来源' }}
+                      </div>
+                    </div>
+                  </div>
                 </div>
 
                 <!-- ✅ 展示命中的相关图片（仅在有图片时显示） -->
@@ -179,15 +208,15 @@
 import { ref, nextTick, onMounted, reactive } from 'vue'
 import { Message } from '@arco-design/web-vue'
 import { qaAPI } from '@/utils/api'
+import { processStreamMessage, processSailisiStream, getBusinessKnowledgeStream } from '@/utils/streamUtils'
 
 const BACKEND_ORIGIN = import.meta.env.VITE_BACKEND_ORIGIN || 'http://127.0.0.1:8000' // 用于拼接 /static 图片
 
 const messagesContainer = ref(null)
 const inputMessage = ref('')
 const loading = ref(false)
-const qaMode = ref('sailisi') // sailisi / graph / csv / image
+const qaMode = ref('sailisi') // sailisi / csv(研究院知识问答) / image
 const sailisiHealthChecking = ref(false)
-const graphHealthChecking = ref(false)
 const csvHealthChecking = ref(false)
 const clearingHistory = ref(false)
 
@@ -195,8 +224,12 @@ const messages = ref([
   {
     id: 1,
     type: 'assistant',
-    text: '您好！我是工厂智能问答助手，很高兴为您服务。请问有什么可以帮助您的吗？',
-    time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+    text: '您好！我是AI智能问答助手，很高兴为您服务。请问有什么可以帮助您的吗？',
+    time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
+    isTyping: false,
+    isStreaming: false,
+    thinking: '',
+    sources: []
   }
 ])
 
@@ -207,7 +240,8 @@ const quickQuestions = ref([
   { id: 4, text: '零部件有哪些？' },
   { id: 5, text: '供应商质量管理有哪些策略？' },
   { id: 6, text: '我现在有一批ECU控制器在发运场发现短路问题，帮我分析一下具体的零部件是什么？' },
-  { id: 7, text: '供应商评估有哪些要点' }
+  { id: 7, text: '供应商评估有哪些要点' },
+  { id: 8, text: '工学部下设哪些学院？' }
 ])
 
 const stats = ref({
@@ -284,79 +318,147 @@ const sendMessage = async (message) => {
   messages.value.push({
     id: aiMessageId,
     type: 'assistant',
-    text: 'AI正在思考中...',
+    text: '',
     time: new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
-    isTyping: true,
-    images: [] // 用于“图片问答”模式
+    isTyping: false,
+    isStreaming: false,
+    thinking: '',
+    sources: [],
+    images: [] // 用于"图片问答"模式
   });
 
   nextTick(scrollToBottom);
 
   try {
-    let response;
-
     if (qaMode.value === 'sailisi') {
       // 赛力斯智能问答：使用流式响应
-      response = await qaAPI.sailisiChat(message);
-      
-      // 更新AI消息，显示流式响应
-      const aiMessageIndex = messages.value.findIndex(msg => msg.id === aiMessageId);
-      if (aiMessageIndex !== -1) {
-        messages.value[aiMessageIndex].text = response.answer || '抱歉，未收到有效回答';
-        messages.value[aiMessageIndex].isTyping = false;
-        nextTick(scrollToBottom);
-      }
-      return; // 赛力斯问答直接返回，不需要后续处理
+      try {
+        const response = await fetch('http://localhost:83/api/knowledge', {
+          method: 'POST', 
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query: message })
+        })
+        if (!response.ok) { throw new Error(`HTTP ${response.status}: ${response.statusText}`) }
 
-    } else if (qaMode.value === 'graph') {
-      response = await qaAPI.graphChat(message);
+        // 使用流式处理
+        console.log('开始赛力斯流式处理...')
+        await processSailisiStream(response.body, aiMessageId, (messageId, updateData) => {
+          console.log('流式更新回调:', messageId, updateData)
+          const idx = messages.value.findIndex((m) => m.id === messageId)
+          if (idx !== -1) {
+            messages.value[idx] = {
+              ...messages.value[idx],
+              ...updateData
+            }
+            console.log('更新后的消息:', messages.value[idx])
+            nextTick(scrollToBottom)
+          }
+        })
+      } catch (error) {
+        console.error('赛力斯流式问答失败:', error)
+        const aiMessageIndex = messages.value.findIndex(msg => msg.id === aiMessageId);
+        if (aiMessageIndex !== -1) {
+          messages.value[aiMessageIndex].text = '抱歉，赛力斯服务暂时不可用。';
+          messages.value[aiMessageIndex].isTyping = false;
+          messages.value[aiMessageIndex].isStreaming = false;
+        }
+      }
+      return;
 
     } else if (qaMode.value === 'csv') {
-      response = await qaAPI.csvChat(message);
+      // 研究院知识问答：使用流式响应
+      try {
+        const response = await fetch('http://localhost:5001/ask', {
+          method: 'POST', 
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: message })
+        })
+        if (!response.ok) { throw new Error(`HTTP ${response.status}: ${response.statusText}`) }
+
+        // 检查是否是流式响应
+        const contentType = response.headers.get('content-type')
+        if (contentType && contentType.includes('text/event-stream')) {
+          // 使用流式处理
+          console.log('开始研究院流式处理...')
+          await processStreamMessage(response.body, aiMessageId, (messageId, updateData) => {
+            console.log('研究院流式更新回调:', messageId, updateData)
+            const idx = messages.value.findIndex((m) => m.id === messageId)
+            if (idx !== -1) {
+              messages.value[idx] = {
+                ...messages.value[idx],
+                ...updateData
+              }
+              console.log('更新后的研究院消息:', messages.value[idx])
+              nextTick(scrollToBottom)
+            }
+          })
+        } else {
+          // 非流式响应，使用原有逻辑
+          const data = await response.json()
+          if (data.status === 'error') throw new Error(data.error || data.message)
+          
+          const aiMessageIndex = messages.value.findIndex(msg => msg.id === aiMessageId);
+          if (aiMessageIndex !== -1) {
+            messages.value[aiMessageIndex].text = data.answer || '抱歉，未收到有效回答';
+            messages.value[aiMessageIndex].isTyping = false;
+            nextTick(scrollToBottom);
+          }
+        }
+      } catch (error) {
+        console.error('研究院知识问答失败:', error)
+        const aiMessageIndex = messages.value.findIndex(msg => msg.id === aiMessageId);
+        if (aiMessageIndex !== -1) {
+          messages.value[aiMessageIndex].text = '抱歉，研究院知识问答服务暂时不可用。';
+          messages.value[aiMessageIndex].isTyping = false;
+          messages.value[aiMessageIndex].isStreaming = false;
+        }
+      }
+      return;
 
     } else if (qaMode.value === 'image') {
-      // ✅ 图片问答：调用 8000 端口的后端
-      response = await qaAPI.imageChat(message);
-    }
+      // 图片问答：调用 8000 端口的后端
+      try {
+        const response = await qaAPI.imageChat(message);
+        
+        // 提取回答文本
+        let fullResponse = ''
+        if (response && response.answer) fullResponse = response.answer;
+        else if (response && response.response) fullResponse = response.response;
+        else if (typeof response === 'string') fullResponse = response;
+        else fullResponse = JSON.stringify(response);
 
-    // 提取回答文本
-    let fullResponse = ''
-    if (qaMode.value === 'sailisi' || qaMode.value === 'image') {
-      if (response && response.answer) fullResponse = response.answer;
-      else if (response && response.response) fullResponse = response.response;
-      else if (typeof response === 'string') fullResponse = response;
-      else fullResponse = JSON.stringify(response);
-    } else if (qaMode.value === 'graph' || qaMode.value === 'csv') {
-      if (response && response.text) fullResponse = response.text;
-      else if (response && response.answer) fullResponse = response.answer;
-      else if (typeof response === 'string') fullResponse = response;
-      else fullResponse = JSON.stringify(response);
-    }
+        // 从响应中抽取图片
+        const imagesFromHits = extractImagesFromResponse(response)
 
-    // ✅ 图片问答：从响应中抽取图片
-    const imagesFromHits = qaMode.value === 'image' ? extractImagesFromResponse(response) : []
+        // 更新AI消息
+        const aiMessageIndex = messages.value.findIndex(msg => msg.id === aiMessageId);
+        if (aiMessageIndex !== -1) {
+          messages.value[aiMessageIndex].text = '';
+          messages.value[aiMessageIndex].isTyping = false;
+          messages.value[aiMessageIndex].images = imagesFromHits || []
 
-    // 更新AI消息
-    const aiMessageIndex = messages.value.findIndex(msg => msg.id === aiMessageId);
-    if (aiMessageIndex !== -1) {
-      messages.value[aiMessageIndex].text = '';
-      messages.value[aiMessageIndex].isTyping = false;
-      if (qaMode.value === 'image') {
-        messages.value[aiMessageIndex].images = imagesFromHits || []
-      }
-
-      // 逐字打字
-      const chars = (fullResponse || '').split('');
-      let currentIndex = 0;
-      const typeInterval = setInterval(() => {
-        if (currentIndex < chars.length) {
-          messages.value[aiMessageIndex].text += chars[currentIndex++];
-          messages.value = [...messages.value];
-        } else {
-          clearInterval(typeInterval);
-          nextTick(scrollToBottom);
+          // 逐字打字
+          const chars = (fullResponse || '').split('');
+          let currentIndex = 0;
+          const typeInterval = setInterval(() => {
+            if (currentIndex < chars.length) {
+              messages.value[aiMessageIndex].text += chars[currentIndex++];
+              messages.value = [...messages.value];
+            } else {
+              clearInterval(typeInterval);
+              nextTick(scrollToBottom);
+            }
+          }, 30);
         }
-      }, 30);
+      } catch (error) {
+        console.error('图片问答失败:', error)
+        const aiMessageIndex = messages.value.findIndex(msg => msg.id === aiMessageId);
+        if (aiMessageIndex !== -1) {
+          messages.value[aiMessageIndex].text = '抱歉，图片问答服务暂时不可用。';
+          messages.value[aiMessageIndex].isTyping = false;
+          messages.value[aiMessageIndex].isStreaming = false;
+        }
+      }
     }
 
   } catch (error) {
@@ -369,6 +471,7 @@ const sendMessage = async (message) => {
       else if (error.response?.status >= 400) err = '请求错误，请检查网络连接。';
       messages.value[aiMessageIndex].text = err;
       messages.value[aiMessageIndex].isTyping = false;
+      messages.value[aiMessageIndex].isStreaming = false;
       messages.value[aiMessageIndex].images = [];
     }
   } finally {
@@ -403,33 +506,18 @@ const checkSailisiHealth = async () => {
   }
 }
 
-const checkGraphHealth = async () => {
-  graphHealthChecking.value = true
-  try {
-    const result = await qaAPI.graphHealth()
-    if (result.status === 'healthy') {
-      Message.success('Graph问答API连接正常')
-    } else {
-      Message.error(`Graph问答API连接失败: ${result.error}`)
-    }
-  } catch (error) {
-    Message.error('Graph健康检查失败: ' + error.message)
-  } finally {
-    graphHealthChecking.value = false
-  }
-}
 
 const checkCSVHealth = async () => {
   csvHealthChecking.value = true
   try {
     const result = await qaAPI.csvHealth()
     if (result.status === 'healthy') {
-      Message.success('CSV问答服务连接正常')
+      Message.success('研究院知识问答服务连接正常')
     } else {
-      Message.error(`CSV问答服务连接失败: ${result.message || result.error}`)
+      Message.error(`研究院知识问答服务连接失败: ${result.message || result.error}`)
     }
   } catch (error) {
-    Message.error('CSV健康检查失败: ' + error.message)
+    Message.error('研究院知识问答健康检查失败: ' + error.message)
   } finally {
     csvHealthChecking.value = false
   }
@@ -789,6 +877,127 @@ onMounted(() => {
   transition: transform 0.1s linear;
   user-select: none;
   -webkit-user-drag: none;
+}
+
+/* 流式显示相关样式 */
+.thinking-content {
+  background: rgba(79, 172, 254, 0.05);
+  border: 1px solid rgba(79, 172, 254, 0.2);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.thinking-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: #4facfe;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.thinking-icon {
+  font-size: 16px;
+}
+
+.thinking-text {
+  color: #666;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  font-family: 'Courier New', monospace;
+}
+
+.streaming-indicator {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: #4facfe;
+  font-size: 13px;
+}
+
+.streaming-dots {
+  display: flex;
+  gap: 4px;
+}
+
+.streaming-dots span {
+  width: 6px;
+  height: 6px;
+  background: #4facfe;
+  border-radius: 50%;
+  animation: streamingPulse 1.4s infinite ease-in-out both;
+}
+
+.streaming-dots span:nth-child(1) { animation-delay: -0.32s; }
+.streaming-dots span:nth-child(2) { animation-delay: -0.16s; }
+.streaming-dots span:nth-child(3) { animation-delay: 0s; }
+
+@keyframes streamingPulse {
+  0%, 80%, 100% { 
+    transform: scale(0);
+    opacity: 0.5;
+  }
+  40% { 
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.streaming-text {
+  font-size: 12px;
+  color: #8b9bb4;
+}
+
+.sources-content {
+  background: rgba(102, 126, 234, 0.05);
+  border: 1px solid rgba(102, 126, 234, 0.2);
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.sources-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  color: #667eea;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.sources-icon {
+  font-size: 16px;
+}
+
+.sources-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.source-item {
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 6px;
+  padding: 8px;
+  border-left: 3px solid #667eea;
+}
+
+.source-content {
+  color: #333;
+  line-height: 1.4;
+  margin-bottom: 4px;
+}
+
+.source-meta {
+  color: #8b9bb4;
+  font-size: 11px;
+  font-style: italic;
 }
 
 /* 响应式 */

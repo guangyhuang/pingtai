@@ -324,13 +324,17 @@ function fitModel(root) {
   box.getSize(size)
   box.getCenter(center)
   const maxDim = Math.max(size.x, size.y, size.z) || 1
-  const scale = 1.2 / maxDim
+  // 增大缩放比例，使模型更大
+  const scale = 2.2 / maxDim
   root.scale.setScalar(scale)
+  // 将模型居中到原点
   root.position.sub(center.multiplyScalar(scale))
 
-  const dist = 2.5
-  camera.position.set(dist, dist * 0.8, dist * 1.1)
-  controls.target.set(0, 0.5 * size.y * scale, 0)
+  // 调整相机位置，使模型在视窗中居中且更大
+  const dist = 1.8
+  camera.position.set(dist, dist * 0.6, dist * 1.2)
+  // 将控制器目标设置为模型中心
+  controls.target.set(0, 0, 0)
   controls.update()
 }
 

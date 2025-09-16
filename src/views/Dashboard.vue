@@ -103,7 +103,12 @@
       <!-- Center Panel -->
       <div class="center-panel">
         <div class="model-viewer">
-          <ThreeJSView model-path="/mox.glb" class="threejs-view" />
+          <iframe 
+            src="http://127.0.0.1:11188/video.html" 
+            class="video-iframe"
+            frameborder="0"
+            allowfullscreen
+          ></iframe>
         </div>
         <div class="panel-card event-list">
           <div class="panel-header">
@@ -176,7 +181,6 @@
 
 <script setup>
 import { ref } from "vue";
-import ThreeJSView from "../components/ThreeJSView.vue";
 import { Bar, Line } from "vue-chartjs";
 import {
   Chart as ChartJS,
@@ -378,14 +382,14 @@ const lineChartOptions = ref({
 
 .left-panel,
 .right-panel {
-  flex: 0 0 30%; /* Use percentage for responsive width */
+  flex: 0 0 25%; /* 缩小侧面板宽度从30%到25% */
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
 .center-panel {
-  flex: 1 1 40%; /* Allow center to grow and fill space */
+  flex: 1 1 50%; /* 增大中心面板比例从40%到50% */
   min-width: 0; /* Prevents overflow issues */
   display: flex;
   flex-direction: column;
@@ -498,12 +502,22 @@ const lineChartOptions = ref({
   flex-grow: 1;
   background-color: #000;
   border-radius: 8px;
-  overflow: hidden;
+  /* overflow: hidden; */
+  position: relative;
+  width: 100%;
+  transform: scale(0.348, 0.37);
+  transform-origin: top left;
+  max-height: 70vh; /* 增大最大高度从60vh到70vh */
 }
 
-.threejs-view {
-  width: 100%;
-  height: 100%;
+.video-iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 286%;
+  height: 270%;
+  border: none;
+  border-radius: 8px;
 }
 
 .event-grid {
@@ -585,5 +599,37 @@ const lineChartOptions = ref({
   height: 100px;
   background-color: #f0f4f8;
   border-radius: 8px;
+}
+
+/* 响应式设计 - 针对iframe长宽比 */
+@media (max-width: 1200px) {
+  .left-panel,
+  .right-panel {
+    flex: 0 0 22%; /* 进一步缩小侧面板 */
+  }
+  
+  .center-panel {
+    flex: 1 1 56%; /* 进一步增大中心面板 */
+  }
+  
+  .model-viewer {
+    max-height: 65vh; /* 保持较大的iframe */
+  }
+}
+
+@media (max-width: 768px) {
+  .left-panel,
+  .right-panel {
+    flex: 0 0 20%; /* 移动端进一步缩小 */
+  }
+  
+  .center-panel {
+    flex: 1 1 60%; /* 移动端中心面板更大 */
+  }
+  
+  .model-viewer {
+    max-height: 50vh;
+    aspect-ratio: 16 / 9;
+  }
 }
 </style>

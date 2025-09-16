@@ -79,6 +79,44 @@
         </div>
       </div>
 
+      <!-- 智慧港口模型列表 -->
+      <div class="model-list" v-if="selectedCategory && selectedCategory.id === 3">
+        <div class="model-list-header">
+          <h2>{{ selectedCategory.name }} - 港口模型库</h2>
+          <p>点击任意模型在右侧三维窗口中查看</p>
+        </div>
+        <div class="model-content">
+          <div class="model-grid">
+            <div 
+              v-for="model in portModels" 
+              :key="model.name"
+              class="model-item"
+              :class="{ active: selectedModel?.name === model.name }"
+              @click="selectModel(model)"
+            >
+              <div class="model-icon">
+                <icon-cube />
+              </div>
+              <div class="model-info">
+                <h4>{{ model.displayName }}</h4>
+                <p>{{ model.description }}</p>
+                <div class="model-meta">
+                  <span class="model-type">FBX文件</span>
+                  <span class="model-size">{{ model.size }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="model-viewer">
+            <ThreeJSView 
+              ref="threeViewer"
+              :model-path="selectedModel?.path"
+              :key="selectedModel?.name"
+            />
+          </div>
+        </div>
+      </div>
+
       <!-- 3D打印模型列表 -->
       <div class="model-list" v-if="selectedCategory && selectedCategory.id === 6">
         <div class="model-list-header">
@@ -118,7 +156,7 @@
       </div>
 
       <!-- 其他分类的占位符 -->
-      <div class="category-placeholder" v-if="selectedCategory && selectedCategory.id !== 1 && selectedCategory.id !== 6">
+      <div class="category-placeholder" v-if="selectedCategory && selectedCategory.id !== 1 && selectedCategory.id !== 3 && selectedCategory.id !== 4 && selectedCategory.id !== 6">
         <div class="placeholder-content">
           <icon-folder />
           <h3>{{ selectedCategory.name }}</h3>
@@ -162,7 +200,7 @@ const modelCategories = ref([
   {
     id: 3,
     name: '智慧港口及智能航运',
-    count: 300,
+    count: 0, // 将在初始化时动态计算
     description: '涵盖港口自动化、船舶调度、物流优化等航运智能化模型',
     image: '/images/港口.webp',
     tags: ['智慧港口', '智能航运', '物流优化', '自动化']
@@ -170,7 +208,7 @@ const modelCategories = ref([
   {
     id: 4,
     name: '社会民生及智慧家居',
-    count: 300,
+    count: 100,
     description: '包含智能家居、健康医疗、教育服务等民生领域智能化模型',
     image: '/images/扫地机器人.jpg',
     tags: ['智慧家居', '健康医疗', '教育服务', '民生服务']
@@ -205,6 +243,31 @@ const factoryModels = ref([
   }
 ])
 
+// 港口模型数据 - 动态生成
+const portModels = ref([])
+
+// 动态生成港口模型列表
+const generatePortModels = () => {
+  const modelFiles = [
+    '1.fbx', '2.fbx', '3.fbx', '4.fbx', '5.fbx', '6.fbx', '7.fbx', '8.fbx', '9.fbx', '10.fbx',
+    '11.fbx', '22.fbx', '23.fbx', '24.fbx', '25.fbx', '26.fbx', '27.fbx', '28.fbx', '29.fbx', '31.fbx',
+    '32.fbx', '33.fbx', '34.fbx', '35.fbx', '36.fbx', '37.fbx', '38.fbx', '39.fbx', '40.fbx', '41.fbx',
+    '42.fbx', '43.fbx', '44.fbx', '45.fbx', '46.fbx', '47.fbx', '48.fbx', '49.fbx', '50.fbx', '51.fbx',
+    '52.fbx', '53.fbx', '54.fbx', '55.fbx', '56.fbx', '57.fbx', '58.fbx', '59.fbx', '60.fbx'
+  ]
+  
+  return modelFiles.map((filename, index) => {
+    const modelNumber = filename.replace('.fbx', '')
+    return {
+      name: filename,
+      displayName: `港口设备${modelNumber}`,
+      description: `港口设备模型${modelNumber}，用于港口作业和物流管理`,
+      path: `/港口模型/${filename}`,
+      size: `${(Math.random() * 5 + 5).toFixed(1)}MB` // 随机生成5-10MB的文件大小
+    }
+  })
+}
+
 // 3D打印模型数据
 const printingModels = ref([
   { name: 'AGV小车2.stl', displayName: 'AGV小车2', description: '自动导引运输车，用于智能工厂物料运输', path: '/3D打印模型库/AGV小车2.stl', size: '2.3MB' },
@@ -238,6 +301,19 @@ const printingModels = ref([
   { name: '零件.stl', displayName: '零件', description: '通用工业零件模型', path: '/3D打印模型库/零件.stl', size: '1.5MB' }
 ])
 
+// 初始化港口模型
+const initializePortModels = () => {
+  portModels.value = generatePortModels()
+  // 更新分类中的模型数量
+  const portCategory = modelCategories.value.find(cat => cat.id === 3)
+  if (portCategory) {
+    portCategory.count = portModels.value.length
+  }
+}
+
+// 初始化
+initializePortModels()
+
 // 方法
 const selectCategory = (category) => {
   selectedCategory.value = category
@@ -245,6 +321,12 @@ const selectCategory = (category) => {
   if (category.id === 1) {
     // 默认选择第一个工厂模型
     selectedModel.value = factoryModels.value[0]
+  } else if (category.id === 3) {
+    // 默认选择第一个港口模型
+    selectedModel.value = portModels.value[0]
+  } else if (category.id === 4) {
+    // 默认选择第一个家居模型
+    selectedModel.value = homeModels.value[0]
   } else if (category.id === 6) {
     // 默认选择第一个3D打印模型
     selectedModel.value = printingModels.value[0]

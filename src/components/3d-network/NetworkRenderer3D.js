@@ -31,7 +31,7 @@ export default class NetworkRenderer3D {
     this.graphData = null
     this.dataLoaded = false
     this.dataLoading = false
-    this.jsonDataPath = './src/components/3d-network/data/exported_graph_data.json'
+    this.jsonDataPath = '/exported_graph_data.json'
     
     // 几何体和材质
     this.nodeGeometry = null

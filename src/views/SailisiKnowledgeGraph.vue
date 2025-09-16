@@ -301,7 +301,7 @@ const onNodeClick = (nodeIndex, nodeInfo) => {
 const loadBasicGraphInfo = async () => {
   try {
     // 尝试直接加载图数据文件来获取基本信息
-    const response = await fetch('/src/components/3d-network/data/exported_graph_data.json')
+    const response = await fetch('/exported_graph_data.json')
     const graphData = await response.json()
     
     if (graphData && graphData.nodes && graphData.edges) {

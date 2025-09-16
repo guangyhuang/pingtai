@@ -210,13 +210,14 @@ export const qaAPI = {
     }
   },
 
-  // CSV
+  // 研究院知识问答 - 连接doc_similarity后端
   async csvChat(message) {
-    console.log('🚀 csvChat调用参数:', message)
+    console.log('🚀 研究院知识问答调用参数:', message)
     try {
       const questionText = typeof message === 'string' ? message : message.text
       const response = await fetch('http://localhost:5001/ask', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question: questionText })
       })
       if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`)
@@ -224,7 +225,7 @@ export const qaAPI = {
       if (data.status === 'error') throw new Error(data.error || data.message)
       return { text: data.answer }
     } catch (error) {
-      console.error('CSV问答执行失败:', error)
+      console.error('研究院知识问答执行失败:', error)
       throw error
     }
   },
@@ -236,7 +237,7 @@ export const qaAPI = {
       const data = await response.json()
       return data
     } catch (error) {
-      return { status: 'unhealthy', error: error.message, message: 'CSV问答服务连接失败' }
+      return { status: 'unhealthy', error: error.message, message: '研究院知识问答服务连接失败' }
     }
   },
 

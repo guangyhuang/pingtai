@@ -1,13 +1,12 @@
 <template>
   <div class="platform-architecture">
     <div class="page-header">
-      <h1 class="page-title">平台架构</h1>
     </div>
     
     <div class="architecture-content">
       <div class="image-container">
         <img 
-          src="/jiagou.jpg" 
+          src="/jiagou.png" 
           alt="平台架构图" 
           class="architecture-image"
           @error="handleImageError"
@@ -43,7 +42,7 @@ const handleImageError = (event) => {
 
 .page-header {
   text-align: center;
-  margin-bottom: 40px;
+  margin-bottom: 0px;
 }
 
 .page-title {
@@ -62,7 +61,7 @@ const handleImageError = (event) => {
 .architecture-content {
   display: flex;
   flex-direction: column;
-  gap: 30px;
+  gap: 0px;
 }
 
 .image-container {

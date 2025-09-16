@@ -193,7 +193,7 @@ const initThreeJS = () => {
 
   // 创建场景
   scene = new THREE.Scene()
-  scene.background = new THREE.Color(0x1a1a2e)
+  scene.background = new THREE.Color(0xffffff)
 
   // 创建相机
   const containerRect = modelContainer.value.getBoundingClientRect()
@@ -498,7 +498,7 @@ onUnmounted(() => {
 .model-container {
   flex: 1;
   position: relative;
-  background: #1a1a2e;
+  background: #ffffff;
   border-radius: 8px;
   overflow: hidden;
   min-height: 500px;
@@ -510,19 +510,19 @@ onUnmounted(() => {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(26, 26, 46, 0.9);
+  background: rgba(255, 255, 255, 0.9);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  color: white;
+  color: #333;
   z-index: 10;
 }
 
 .loading-text {
   margin-top: 20px;
   font-size: 1.1rem;
-  color: #fff;
+  color: #333;
 }
 
 .loading-progress {

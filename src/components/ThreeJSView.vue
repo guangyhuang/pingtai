@@ -61,6 +61,7 @@ import { ref, onMounted, onUnmounted, computed, watch } from 'vue'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls'
 import { FBXLoader } from 'three/examples/jsm/loaders/FBXLoader'
+import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader'
 import modelCache from '../utils/modelCache'
 import stlLoader from '../utils/stlLoader'
 import { useGlobalModelPreloader } from '../composables/useModelPreloader'
@@ -249,6 +250,8 @@ const loadCurrentModel = async () => {
       await loadGLBModel(modelPath)
     } else if (extension === 'fbx') {
       await loadFBXModel(modelPath)
+    } else if (extension === 'obj') {
+      await loadOBJModel(modelPath)
     } else {
       throw new Error(`不支持的文件格式: ${extension}`)
     }
@@ -473,6 +476,100 @@ const loadFBXModel = async (path) => {
       },
       (error) => {
         console.error('FBX模型加载失败:', error)
+        reject(error)
+      }
+    )
+  })
+}
+
+// 加载OBJ模型
+const loadOBJModel = async (path) => {
+  loadingText.value = '正在加载OBJ模型...'
+  loadingProgress.value = 0
+  
+  return new Promise((resolve, reject) => {
+    const loader = new OBJLoader()
+    
+    loader.load(
+      path,
+      (objModel) => {
+        try {
+          model.value = objModel
+          
+          // 设置默认材质和阴影
+          objModel.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = true
+              child.receiveShadow = true
+              
+              // 为OBJ模型设置默认材质（因为OBJ文件通常不包含材质信息）
+              if (!child.material || child.material.type === 'MeshBasicMaterial') {
+                child.material = new THREE.MeshPhongMaterial({
+                  color: 0x4facfe,
+                  shininess: 100,
+                  specular: 0x222222
+                })
+              }
+              
+              // 确保材质正确设置
+              if (child.material) {
+                if (Array.isArray(child.material)) {
+                  child.material.forEach(mat => {
+                    mat.needsUpdate = true
+                  })
+                } else {
+                  child.material.needsUpdate = true
+                }
+              }
+            }
+          })
+          
+          // 计算边界框并调整相机
+          const box = new THREE.Box3().setFromObject(objModel)
+          const center = box.getCenter(new THREE.Vector3())
+          const size = box.getSize(new THREE.Vector3())
+          
+          // 居中模型
+          objModel.position.x = -center.x
+          objModel.position.y = -box.min.y
+          objModel.position.z = -center.z
+          
+          // 自动缩放适配
+          const maxDim = Math.max(size.x, size.y, size.z)
+          if (maxDim > 10) {
+            const scale = 10 / maxDim
+            objModel.scale.setScalar(scale)
+          } else if (maxDim < 1) {
+            const scale = 2 / maxDim
+            objModel.scale.setScalar(scale)
+          }
+          
+          scene.add(objModel)
+          
+          // 调整相机位置
+          const boundingSphere = box.getBoundingSphere(new THREE.Sphere())
+          const distance = boundingSphere.radius * 2.5
+          camera.position.set(distance, distance * 0.8, distance)
+          controls.target.copy(boundingSphere.center)
+          controls.update()
+          
+          loadingText.value = 'OBJ模型加载完成'
+          console.log('OBJ模型加载成功', objModel)
+          resolve()
+        } catch (error) {
+          console.error('OBJ模型处理失败:', error)
+          reject(error)
+        }
+      },
+      (progress) => {
+        if (progress.lengthComputable) {
+          const percentage = (progress.loaded / progress.total) * 100
+          loadingProgress.value = percentage
+          loadingText.value = `加载OBJ模型... ${Math.round(percentage)}%`
+        }
+      },
+      (error) => {
+        console.error('OBJ模型加载失败:', error)
         reject(error)
       }
     )

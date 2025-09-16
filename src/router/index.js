@@ -123,6 +123,12 @@ const routes = [
         name: 'SocialLivelihood',
         component: () => import('@/views/SocialLivelihood.vue')
       },
+      // 新增：智慧校园路由
+      {
+        path: '/smart-campus',
+        name: 'SmartCampus',
+        component: () => import('@/views/SmartCampus.vue')
+      },
       // 新增：CSV处理结果路由
       {
         path: '/csv-processing-result',
@@ -146,6 +152,30 @@ const routes = [
         path: '/3d-reconstruction',
         name: 'ThreeDReconstruction',
         component: () => import('@/views/ThreeDReconstruction.vue')
+      },
+      // 新增：研究院知识图谱路由
+      {
+        path: '/research-institute-kg',
+        name: 'ResearchInstituteKnowledgeGraph',
+        component: () => import('@/views/ResearchInstituteKnowledgeGraph.vue')
+      },
+      // 新增：港口模型测试路由
+      {
+        path: '/port-model-test',
+        name: 'PortModelTest',
+        component: () => import('@/views/PortModelTest.vue')
+      },
+      // 新增：家居模型测试路由
+      {
+        path: '/home-model-test',
+        name: 'HomeModelTest',
+        component: () => import('@/views/HomeModelTest.vue')
+      },
+      // 新增：知识图谱测试路由
+      {
+        path: '/knowledge-graph-test',
+        name: 'KnowledgeGraphTest',
+        component: () => import('@/views/KnowledgeGraphTest.vue')
       }
     ]
   }
