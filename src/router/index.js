@@ -28,29 +28,9 @@ const routes = [
         component: () => import('@/views/IntelligentQA.vue')
       },
       {
-        path: '/monitor',
-        name: 'VideoMonitor',
-        component: () => import('@/views/VideoMonitor.vue')
-      },
-      {
-        path: '/status',
-        name: 'DeviceStatus',
-        component: () => import('@/views/DeviceStatus.vue')
-      },
-      {
-        path: '/audio',
-        name: 'AudioMonitor',
-        component: () => import('@/views/AudioMonitor.vue')
-      },
-      {
         path: '/baosteel',
         name: 'BaosteelProject',
         component: () => import('@/views/BaosteelProject.vue')
-      },
-      {
-        path: '/videos',
-        name: 'VideoPlayer',
-        component: () => import('@/views/VideoPlayer.vue')
       },
       {
         path: '/platform-architecture',

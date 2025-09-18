@@ -69,47 +69,81 @@
               </div>
             </div>
 
-            <!-- 智能体 -->
+            <!-- 算法与智能体 -->
             <div
               class="nav-item"
-              :class="{ active: ['3d_generate', 'pose-detection', '3d-reconstruction', 'research-institute-kg'].includes(activeMenu) }"
+              :class="{
+                active:
+                  activeMenu.includes('3d-modeling') ||
+                  activeMenu.includes('vision-algorithm') ||
+                  activeMenu.includes('knowledge-graph') ||
+                  activeMenu === '3d_generate' ||
+                  activeMenu === '3d-reconstruction' ||
+                  activeMenu === 'pose-detection' ||
+                  activeMenu === 'research-institute-kg'
+              }"
             >
               <div class="nav-item-title">
                 <icon-robot class="nav-icon" />
                 <span>算法与智能体</span>
               </div>
               <div class="nav-submenu">
-                <div
-                  class="nav-submenu-item"
-                  :class="{ active: activeMenu === '3d_generate' }"
-                  @click="handleMenuClick('3d_generate')"
-                >
-                  <icon-code-square class="nav-icon" />
-                  <span>三维模型生成</span>
+                <!-- 三维建模 -->
+                <div class="nav-submenu-group">
+                  <div class="nav-submenu-group-title">
+                    <icon-code-square class="nav-icon" />
+                    <span>三维建模</span>
+                  </div>
+                  <div class="nav-submenu-group-items">
+                    <div
+                      class="nav-submenu-item"
+                      :class="{ active: activeMenu === '3d_generate' }"
+                      @click="handleMenuClick('3d_generate')"
+                    >
+                      三维模型生成
+                    </div>
+                    <div
+                      class="nav-submenu-item"
+                      :class="{ active: activeMenu === '3d-reconstruction' }"
+                      @click="handleMenuClick('3d-reconstruction')"
+                    >
+                      三维重建
+                    </div>
+                  </div>
                 </div>
-                <div
-                  class="nav-submenu-item"
-                  :class="{ active: activeMenu === 'pose-detection' }"
-                  @click="handleMenuClick('pose-detection')"
-                >
-                  <icon-user-group class="nav-icon" />
-                  <span>人体关键点检测</span>
+
+                <!-- 视觉算法 -->
+                <div class="nav-submenu-group">
+                  <div class="nav-submenu-group-title">
+                    <icon-camera class="nav-icon" />
+                    <span>视觉算法</span>
+                  </div>
+                  <div class="nav-submenu-group-items">
+                    <div
+                      class="nav-submenu-item"
+                      :class="{ active: activeMenu === 'pose-detection' }"
+                      @click="handleMenuClick('pose-detection')"
+                    >
+                      人体关键点检测
+                    </div>
+                  </div>
                 </div>
-                <div
-                  class="nav-submenu-item"
-                  :class="{ active: activeMenu === '3d-reconstruction' }"
-                  @click="handleMenuClick('3d-reconstruction')"
-                >
-                  <icon-camera class="nav-icon" />
-                  <span>三维重建</span>
-                </div>
-                <div
-                  class="nav-submenu-item"
-                  :class="{ active: activeMenu === 'research-institute-kg' }"
-                  @click="handleMenuClick('research-institute-kg')"
-                >
-                  <icon-mind-mapping class="nav-icon" />
-                  <span>研究院知识图谱</span>
+
+                <!-- 知识图谱 -->
+                <div class="nav-submenu-group">
+                  <div class="nav-submenu-group-title">
+                    <icon-mind-mapping class="nav-icon" />
+                    <span>知识图谱</span>
+                  </div>
+                  <div class="nav-submenu-group-items">
+                    <div
+                      class="nav-submenu-item"
+                      :class="{ active: activeMenu === 'research-institute-kg' }"
+                      @click="handleMenuClick('research-institute-kg')"
+                    >
+                      研究院知识图谱
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -353,13 +387,7 @@
             <div
               class="nav-item"
               :class="{
-                active: [
-                  'platform-architecture',
-                  'monitor',
-                  'status',
-                  'audio',
-                  'videos',
-                ].includes(activeMenu),
+                active: activeMenu === 'platform-architecture'
               }"
             >
               <div class="nav-item-title">
@@ -374,38 +402,6 @@
                 >
                   <icon-mind-mapping class="nav-icon" />
                   <span>平台架构</span>
-                </div>
-                <div
-                  class="nav-submenu-item"
-                  :class="{ active: activeMenu === 'monitor' }"
-                  @click="handleMenuClick('monitor')"
-                >
-                  <icon-video-camera class="nav-icon" />
-                  <span>视频监控</span>
-                </div>
-                <div
-                  class="nav-submenu-item"
-                  :class="{ active: activeMenu === 'status' }"
-                  @click="handleMenuClick('status')"
-                >
-                  <icon-dashboard class="nav-icon" />
-                  <span>设备状态</span>
-                </div>
-                <div
-                  class="nav-submenu-item"
-                  :class="{ active: activeMenu === 'audio' }"
-                  @click="handleMenuClick('audio')"
-                >
-                  <icon-sound class="nav-icon" />
-                  <span>音频监控</span>
-                </div>
-                <div
-                  class="nav-submenu-item"
-                  :class="{ active: activeMenu === 'videos' }"
-                  @click="handleMenuClick('videos')"
-                >
-                  <icon-play-circle class="nav-icon" />
-                  <span>视频播放</span>
                 </div>
               </div>
             </div>
@@ -440,10 +436,6 @@ import {
   IconDriveFile,
   IconInfoCircle,
   IconMindMapping,
-  IconVideoCamera,
-  IconDashboard,
-  IconSound,
-  IconPlayCircle,
   IconCompass,
   IconUserGroup,
 } from "@arco-design/web-vue/es/icon";
@@ -518,8 +510,6 @@ const handleMenuClick = (key) => {
   } else if (key === "hpc-platform") {
     // 处理高性能计算平台 - 播放视频
     router.push(`/videos?video=HPC 高性能计算平台.mp4`);
-  } else if (key === "videos") {
-    router.push("/videos");
   } else if (key === "platform-architecture") {
     router.push("/platform-architecture");
    } else {
@@ -548,8 +538,6 @@ watch(
     } else if (newPath === "/sailisi") {
     // 赛力斯知识图谱
       activeMenu.value = "sailisi-main";
-    } else if (newPath === "/videos") {
-      activeMenu.value = "videos";
   } else {
       const path = newPath.substring(1); // 去掉开头的 '/'
       activeMenu.value = path;
